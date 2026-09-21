@@ -66,7 +66,7 @@ http.createServer(async(req,res)=>{
    }finally{authActive--;}
   }
   const user=admin?null:await db?.user(session);
-  if(!admin&&!user)return send(401,{error:'Sign in to your free Thunder AI account.'});
+  if(!admin&&!user)return send(401,{error:'Sign in to your free ThunderLink AI account.'});
   if(url.pathname.startsWith('/api/conversations')){
    if(!user)return send(403,{error:'A user account is required'});
    const id=url.pathname.split('/')[3];if(id&&!/^[0-9a-f-]{36}$/.test(id))return send(400,{error:'Invalid conversation'});

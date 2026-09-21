@@ -5,3 +5,4 @@
 
 
 .brand{display:flex;align-items:center;gap:10px}.tb-emblem{object-fit:contain;mix-blend-mode:screen;flex-shrink:0}.brand-emblem{width:38px;height:38px}.welcome-emblem{width:88px;height:88px}.mark{line-height:0}
+.brand{font-size:18px;letter-spacing:-.4px}@media(max-width:900px){.brand{font-size:15px;gap:7px}.brand-emblem{width:30px;height:30px}}
