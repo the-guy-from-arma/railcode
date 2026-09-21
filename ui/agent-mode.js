@@ -1,7 +1,7 @@
 /* Agent tasks share the chat shell, but their lifecycle belongs to the server. */
 (()=>{
  const byId=id=>document.getElementById(id);
- let active=false,selected=null,snapshot=null,loading=false,submitting=false,epoch=0,owner=null,lastRender='';
+ let active=false,selected=null,snapshot=null,loading=false,submitting=false,epoch=0,owner,lastRender='';
  const running=t=>t&&['queued','running'].includes(t.state);
  const pane=byId('agent-pane'),list=byId('agent-history'),model=byId('agent-model'),form=byId('agent-form');
  const text=(tag,value,className)=>{const n=document.createElement(tag);n.textContent=value;if(className)n.className=className;return n;};
