@@ -6,6 +6,7 @@ import {Transform} from 'node:stream';
 import {timingSafeEqual,createHash,randomUUID} from 'node:crypto';
 import {modelManager,validModel} from './models.mjs';
 import {accounts,digest} from './accounts.mjs';
+import {cpuThreads,streamResponse} from './inference.mjs';
 const key=process.env.ACCESS_KEY;
 if(!key||key.length<24)throw Error('ACCESS_KEY must be at least 24 characters');
 const upstream=process.env.OLLAMA_URL||'http://127.0.0.1:11434';
@@ -14,10 +15,11 @@ const backends=JSON.parse(process.env.MODEL_BACKENDS||'{}');
 const db=process.env.DATABASE_URL?await accounts(process.env.DATABASE_URL):null;
 const approved=JSON.parse(process.env.PUBLIC_MODELS||'[]');
 const userActive=new Set();let authActive=0;
+const threads=await cpuThreads();const capacity=Number(process.env.MAX_CONCURRENT_CHATS)||Math.max(2,2*(Object.keys(backends).length+1));console.log('Inference CPU threads:',threads,'gateway concurrency:',capacity);
 const releaseDir=process.env.RELEASE_DIR||'/data/releases';let uploading=false;
 async function json(req,max=2000000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw Object.assign(Error('Request too large'),{status:413});}try{return JSON.parse(body);}catch{throw Object.assign(Error('Invalid JSON'),{status:400});}}
 async function remote(backend,route,body,signal){if(!Object.hasOwn(backends,backend))throw Error('Unknown model server');const r=await fetch(backends[backend]+route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:signal||AbortSignal.timeout(15000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Model server unavailable');return v;}
-const assets={'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
+const assets={'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/stream.js':['ui/stream.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
 let active=0;
 http.createServer(async(req,res)=>{
  const send=(code,v)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(v));};
@@ -94,19 +96,18 @@ http.createServer(async(req,res)=>{
    try{const input=JSON.parse(body);return send(202,input.backend&&input.backend!=='local'?await remote(input.backend,'/api/install',{model:input.model}):await models.pull(input.model));}catch(e){return send(400,{error:e.message});}
   }
   if(req.method!=='POST'||req.url!=='/api/chat')return send(404,{error:'Not found'});
-  if(active>=2)return send(429,{error:'Model is busy; try again shortly'});
   const input=await json(req);if(!Array.isArray(input.messages)||input.messages.length>500)return send(400,{error:'messages required (maximum 500)'});
   if(!admin&&!approved.some(a=>a.name===input.model))return send(403,{error:'This model is not available for public use'});
   if(user){if(userActive.has(user.id))return send(429,{error:'A response is already running for your account.'});if(!await db.limit('chat:'+user.id,Number(process.env.DAILY_MESSAGE_LIMIT||200),86400))return send(429,{error:'Daily fair-use limit reached. Please return tomorrow.'});}
-  if(active>=2||user&&userActive.has(user.id))return send(429,{error:'A response is already running. Please try again shortly.'});
+  if(active>=capacity||user&&userActive.has(user.id))return send(429,{error:'A response is already running. Please try again shortly.'});
   if(user)userActive.add(user.id);
   active++;
   try{
-  if(typeof input.model==='string'&&input.model.includes('::')){const [backend,model]=input.model.split('::');const controller=new AbortController();res.on('close',()=>controller.abort());return send(200,await remote(backend,'/api/chat',{...input,model},AbortSignal.any([controller.signal,AbortSignal.timeout(600000)])));}
+  if(typeof input.model==='string'&&input.model.includes('::')){const [backend,model]=input.model.split('::');if(!Object.hasOwn(backends,backend))return send(400,{error:'Unknown model server'});const controller=new AbortController();res.on('close',()=>controller.abort());const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(600000)]);if(input.stream===true)return await streamResponse(res,()=>fetch(backends[backend]+'/api/chat',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({...input,model}),signal}),signal);return send(200,await remote(backend,'/api/chat',{...input,model},signal));}
   if(!validModel(input.model))return send(400,{error:'Invalid model name'});
   const installed=await models.installed();if(!installed.models.some(m=>m.name===input.model||m.name===input.model+':latest'))return send(400,{error:'This model is not ready yet. Please choose another model.'});
   const controller=new AbortController();res.on('close',()=>controller.abort());
-   const r=await fetch(upstream+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:input.model,messages:input.messages,tools:input.tools||[],stream:false,think:false,keep_alive:'5m',options:{num_ctx:8192,num_predict:4096}}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(600000)])});res.writeHead(r.status,{'Content-Type':'application/json'});res.end(await r.text());
+   const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(600000)]),run=()=>fetch(upstream+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:input.model,messages:input.messages,tools:input.tools||[],stream:input.stream===true,think:false,keep_alive:'30m',options:{num_ctx:8192,num_predict:4096,num_thread:threads}}),signal});if(input.stream===true)return await streamResponse(res,run,signal);const r=await run();res.writeHead(r.status,{'Content-Type':'application/json'});res.end(await r.text());
   }finally{active--;if(user)userActive.delete(user.id);}
  }catch(e){console.error('Request failed:',e.code||e.name);if(!res.headersSent)send(e.status||502,{error:e.status?e.message:'Service temporarily unavailable. Please try again.'});else res.end();}
 }).listen(Number(process.env.PORT||8080),'::');

@@ -7,7 +7,7 @@ Open https://railcode-production.up.railway.app and create a free account. No ac
 
 Email/password registration and sign-in use PostgreSQL. Passwords are salted and scrypt-hashed; opaque 30-day sessions are stored hashed in PostgreSQL. Web sessions use Secure, HttpOnly, SameSite cookies. Desktop sessions use Windows credential encryption. Conversations belong to the signed-in user and sync between clients, with optimistic version checks preventing silent overwrites. The database uses a dedicated Railway volume and private networking.
 
-Email verification and password recovery are not implemented yet. No emails are sent. Authentication has rate limits; chat permits one active response per account, two simultaneous responses per gateway, and a configurable daily fair-use limit (default 200 model calls). Desktop tool-loop steps count as model calls. Hosting costs are paid by the service owner.
+Email verification and password recovery are not implemented yet. No emails are sent. Authentication has rate limits; chat permits one active response per account, two simultaneous responses per worker, with aggregate gateway capacity based on the number of workers, and a configurable daily fair-use limit (default 200 model calls). Desktop tool-loop steps count as model calls. Hosting costs are paid by the service owner.
 
 ## Curated models
 
@@ -39,3 +39,5 @@ Prepare the bundled desktop operator for a reproducible Windows build with
 SHA-256 pinned, and operator dependencies are pinned in operator-requirements.lock.txt.
 The public Windows download is served from the main volume at /download/windows;
 only the administrator may upload a release, and the server verifies its SHA-256.
+
+Responses stream to the browser and desktop as tokens arrive. Loading and reasoning show elapsed time; Stop cancels the upstream request. CPU threads are capped at the container quota (at most eight) instead of host core count. Models remain warm for 30 minutes.

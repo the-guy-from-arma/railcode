@@ -1,6 +1,6 @@
 {
   "name": "railcode",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Desktop coding agent with Railway-hosted Ollama",
   "main": "desktop/main.cjs",
   "scripts": {

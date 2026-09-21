@@ -7,7 +7,7 @@ COPY --from=ollama /usr/lib/ollama /usr/local/lib/ollama
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
-COPY server.mjs models.mjs accounts.mjs ./
+COPY server.mjs models.mjs accounts.mjs inference.mjs ./
 COPY ui ./ui
 COPY deploy/start.sh /app/start.sh
 COPY deploy/hf-import.py /app/deploy/hf-import.py
