@@ -1,3 +1,4 @@
+import {identityMessages} from './identity.mjs';
 import {createHmac,randomBytes,timingSafeEqual} from 'node:crypto';
 import {streamResponse} from './inference.mjs';
 export const GUEST_LIMIT=5;
@@ -33,7 +34,7 @@ export function guestGateway({db,key,approved,backends,backendKeys,runs,capacity
    run.controller.signal.throwIfAborted();
    const [backend,modelId]=modelName.split('::');if(!backends[backend])throw Error('Guest model unavailable');
    const signal=AbortSignal.any([run.controller.signal,AbortSignal.timeout(120000)]);
-   await streamResponse(res,()=>fetcher(backends[backend]+'/api/chat',{method:'POST',headers:{Authorization:'Bearer '+(backendKeys[backend]||key),'Content-Type':'application/json'},body:JSON.stringify({model:modelId,messages:input.messages.map(({role,content})=>({role,content})),stream:true}),signal}),signal);
+   await streamResponse(res,()=>fetcher(backends[backend]+'/api/chat',{method:'POST',headers:{Authorization:'Bearer '+(backendKeys[backend]||key),'Content-Type':'application/json'},body:JSON.stringify({model:modelId,messages:identityMessages(input.messages.map(({role,content})=>({role,content})),{label:model.label}),stream:true}),signal}),signal);
   }finally{run.release();}
  };
 }

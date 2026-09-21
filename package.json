@@ -50,6 +50,8 @@
     ]
   },
   "dependencies": {
+    "@modelcontextprotocol/client": "2.0.0",
+    "ajv": "8.20.0",
     "pg": "^8.23.0"
   }
 }

@@ -1,3 +1,5 @@
+import {agentService} from './agent-service.mjs';
+import {identityMessages,IDENTITY_MARKER} from './identity.mjs';
 import {guestGateway} from './guest.mjs';
 import {chatRuns} from './chat-runs.mjs';
 import {modelBudget} from './model-budget.mjs';
@@ -31,6 +33,16 @@ async function lockedModels(){return new Set([...forcedLocks,...(db?await db.loc
 const budget=modelBudget();
 const threads=await cpuThreads();const capacity=Number(process.env.MAX_CONCURRENT_CHATS)||Math.max(2,2*(Object.keys(backends).length+1));console.log('Inference CPU threads:',threads,'gateway concurrency:',capacity);
 const guest=guestGateway({db,key,approved,backends,backendKeys,runs,capacity,lockedModels,hash:digest});
+const agents=agentService({db,approved,lockedModels,infer:async(model,{messages,tools,signal},owner)=>{
+ if(runs.size>=capacity)throw Error('Inference capacity reached');
+ const run=runs.start(owner.id,model,'agent:'+owner.id),meter=usageMeter(),started=Date.now();let requestId;signal=AbortSignal.any([signal,run.controller.signal]);try{
+  requestId=await db.beginRequest(owner,{model,messages});
+  let result;
+  if(model.includes('::')){const [backend,id]=model.split('::');result=await remote(backend,'/api/chat',{model:id,messages,tools,stream:false},signal);}
+  else{const r=await fetch(upstream+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model,messages,tools,stream:false,think:false,options:{...budget,num_thread:threads,num_predict:2048}}),signal});if(!r.ok)throw Error('Agent model unavailable');result=await r.json();}
+  meter.event(result);return result;
+ }catch(e){meter.event({error:true});throw e;}finally{run.release();if(requestId)await db.finishRequest(requestId,{...meter.result(signal.aborted),durationMs:Date.now()-started});}
+}});
 const releaseDir=process.env.RELEASE_DIR||'/data/releases';let uploading=false;
 async function json(req,max=2000000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw Object.assign(Error('Request too large'),{status:413});}try{return JSON.parse(body);}catch{throw Object.assign(Error('Invalid JSON'),{status:400});}}
 async function remote(backend,route,body,signal){if(!Object.hasOwn(backends,backend))throw Error('Unknown model server');const r=await fetch(backends[backend]+route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+(backendKeys[backend]||key),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:signal||AbortSignal.timeout(15000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Model server unavailable');return v;}
@@ -41,6 +53,7 @@ http.createServer(async(req,res)=>{
  try{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
   if(req.url==='/health')return send(200,{status:'ok'});
+  if(req.method==='GET'&&['/agents','/agents.js','/agents.css'].includes(req.url)){const ext=req.url==='/agents'?'.html':req.url.slice(7);res.writeHead(200,{'Content-Type':ext==='.js'?'text/javascript':ext==='.css'?'text/css':'text/html','Cache-Control':'no-cache'});return res.end(await readFile(new URL('ui/agents'+ext,import.meta.url)));}
   if(req.url==='/download/windows')return send(404,{error:'Not found'});
   if(req.method==='GET'&&assets[req.url]){const [file,type]=assets[req.url];res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-cache'});const content=await readFile(new URL(file,import.meta.url));return res.end(req.url==='/'?content.toString().replace('data-build-number>0.0.0003','data-build-number>'+buildVersion):content);}
   const url=new URL(req.url,'http://localhost');
@@ -90,6 +103,7 @@ http.createServer(async(req,res)=>{
   const user=admin?null:await db?.user(session);
   if(!admin&&!user&&url.pathname.startsWith('/api/guest'))return await guest({req,res,url,send,json});
   if(!admin&&!user)return send(401,{error:'Sign in to your free ThunderLink AI account.'});
+  if(url.pathname.startsWith('/api/agents'))return await agents({req,url,user,send,json});
   if(url.pathname.startsWith('/api/voice/'))return await voice({req,res,url,user,send});
   if(url.pathname.startsWith('/api/admin/'))return await adminRoute({req,url,send,json,db,user,internal:admin,approved,cancel,monitor,runtime:()=>({active:runs.size,capacity,uptime:Math.floor(process.uptime())})});
   if(req.method==='GET'&&url.pathname==='/api/usage'){if(!user)return send(403,{error:'User account required'});return send(200,await db.usage(user));}
@@ -123,7 +137,9 @@ http.createServer(async(req,res)=>{
   }
   if(req.method==='POST'&&url.pathname==='/api/chat/stop'){if(!user)return send(403,{error:'A user account is required'});const input=await json(req,1000);if(input.conversationId){if(typeof input.conversationId!=='string'||! /^[0-9a-f-]{36}$/.test(input.conversationId)||!await db.get(user,input.conversationId))return send(404,{error:'Conversation not found'});runs.cancel({scope:user.id+':'+input.conversationId});}else cancel({user:user.id});return send(200,{ok:true});}
   if(req.method!=='POST'||req.url!=='/api/chat')return send(404,{error:'Not found'});
-  const input=await json(req);if(!Array.isArray(input.messages)||input.messages.length>500)return send(400,{error:'messages required (maximum 500)'});
+  const input=await json(req);if(!Array.isArray(input.messages)||input.messages.length>500||input.messages.some(m=>!m||typeof m.content!=='string'))return send(400,{error:'messages required (maximum 500)'});
+  if(!admin){input.tools=[];input.messages=identityMessages(input.messages.filter(m=>['user','assistant'].includes(m.role)).map(({role,content})=>({role,content})),{label:approved.find(m=>m.name===input.model)?.label});}
+  else if(!input.messages[0]?.content?.startsWith(IDENTITY_MARKER))input.messages=identityMessages(input.messages);
   if(!admin&&!approved.some(a=>a.name===input.model))return send(403,{error:'This model is not available for public use'});
   if(!admin&&!roleCanUse(user,input.model,await db.modelAccess()))return send(403,{error:'This model is not available for your account role.'});
   if(!admin&&(await lockedModels()).has(input.model))return send(403,{error:'This model is temporarily locked. Please choose another model.'});

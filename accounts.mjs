@@ -1,3 +1,4 @@
+import {agentStore} from './agent-store.mjs';
 import {operationsStore} from './operations-store.mjs';
 import pg from 'pg';
 import {adminStore} from './admin-store.mjs';
@@ -20,6 +21,7 @@ export async function accounts(connectionString){
  const management=await adminStore(pool,{digest,hashPassword});
  if(process.env.ADMIN_PASSWORD)await management.configureAdminPassword((process.env.ADMIN_LOGIN_EMAIL||'').trim().toLowerCase(),process.env.ADMIN_PASSWORD,new Set((process.env.ADMIN_USER_IDS||'').split(',').map(s=>s.trim()).filter(Boolean)),verifyPassword);
  const operations=await operationsStore(pool);
+ const agents=await agentStore(pool);
  const opsCleanup=setInterval(()=>operations.cleanupOperations().catch(()=>{}),3600000);opsCleanup.unref();
  return {
   async buildVersion(revision){
@@ -35,6 +37,7 @@ export async function accounts(connectionString){
     return '0.0.'+String(number).padStart(4,'0');
    }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   },
+  ...agents,
   ...operations,
   ...management,
   async limit(key,max,seconds){const {rows}=await pool.query(`INSERT INTO rate_limits(key,count,expires_at) VALUES($1,1,now()+$2*interval '1 second') ON CONFLICT(key) DO UPDATE SET count=CASE WHEN rate_limits.expires_at<now() THEN 1 ELSE rate_limits.count+1 END,expires_at=CASE WHEN rate_limits.expires_at<now() THEN excluded.expires_at ELSE rate_limits.expires_at END RETURNING count`,[key,seconds]);return rows[0].count<=max;},
