@@ -1,3 +1,4 @@
+import {guestGateway} from './guest.mjs';
 import {chatRuns} from './chat-runs.mjs';
 import {modelBudget} from './model-budget.mjs';
 import {voiceGateway} from './voice-gateway.mjs';
@@ -29,6 +30,7 @@ const runs=chatRuns(),cancel=filter=>runs.cancel(filter);
 async function lockedModels(){return new Set([...forcedLocks,...(db?await db.lockedModels():[])]);}
 const budget=modelBudget();
 const threads=await cpuThreads();const capacity=Number(process.env.MAX_CONCURRENT_CHATS)||Math.max(2,2*(Object.keys(backends).length+1));console.log('Inference CPU threads:',threads,'gateway concurrency:',capacity);
+const guest=guestGateway({db,key,approved,backends,backendKeys,runs,capacity,lockedModels,hash:digest});
 const releaseDir=process.env.RELEASE_DIR||'/data/releases';let uploading=false;
 async function json(req,max=2000000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw Object.assign(Error('Request too large'),{status:413});}try{return JSON.parse(body);}catch{throw Object.assign(Error('Invalid JSON'),{status:400});}}
 async function remote(backend,route,body,signal){if(!Object.hasOwn(backends,backend))throw Error('Unknown model server');const r=await fetch(backends[backend]+route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+(backendKeys[backend]||key),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:signal||AbortSignal.timeout(15000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Model server unavailable');return v;}
@@ -86,6 +88,7 @@ http.createServer(async(req,res)=>{
    }finally{authActive--;}
   }
   const user=admin?null:await db?.user(session);
+  if(!admin&&!user&&url.pathname.startsWith('/api/guest'))return await guest({req,res,url,send,json});
   if(!admin&&!user)return send(401,{error:'Sign in to your free ThunderLink AI account.'});
   if(url.pathname.startsWith('/api/voice/'))return await voice({req,res,url,user,send});
   if(url.pathname.startsWith('/api/admin/'))return await adminRoute({req,url,send,json,db,user,internal:admin,approved,cancel,monitor,runtime:()=>({active:runs.size,capacity,uptime:Math.floor(process.uptime())})});

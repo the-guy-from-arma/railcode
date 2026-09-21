@@ -14,6 +14,7 @@ export async function accounts(connectionString){
  CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires_at TIMESTAMPTZ NOT NULL);
  CREATE TABLE IF NOT EXISTS conversations(id UUID PRIMARY KEY,user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,title TEXT NOT NULL,model TEXT NOT NULL,messages JSONB NOT NULL DEFAULT '[]',revision INT NOT NULL DEFAULT 0,updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
  CREATE INDEX IF NOT EXISTS conversations_owner ON conversations(user_id,updated_at DESC);
+ CREATE TABLE IF NOT EXISTS guest_trials(id TEXT PRIMARY KEY,used INTEGER NOT NULL DEFAULT 0 CHECK(used BETWEEN 0 AND 5));
  CREATE TABLE IF NOT EXISTS rate_limits(key TEXT PRIMARY KEY,count INT NOT NULL,expires_at TIMESTAMPTZ NOT NULL);`);
  const cleanup=setInterval(()=>pool.query('DELETE FROM sessions WHERE expires_at<now(); DELETE FROM rate_limits WHERE expires_at<now(); DELETE FROM password_resets WHERE expires_at<now()').catch(()=>{}),3600000);cleanup.unref();
  const management=await adminStore(pool,{digest,hashPassword});
@@ -37,6 +38,8 @@ export async function accounts(connectionString){
   ...operations,
   ...management,
   async limit(key,max,seconds){const {rows}=await pool.query(`INSERT INTO rate_limits(key,count,expires_at) VALUES($1,1,now()+$2*interval '1 second') ON CONFLICT(key) DO UPDATE SET count=CASE WHEN rate_limits.expires_at<now() THEN 1 ELSE rate_limits.count+1 END,expires_at=CASE WHEN rate_limits.expires_at<now() THEN excluded.expires_at ELSE rate_limits.expires_at END RETURNING count`,[key,seconds]);return rows[0].count<=max;},
+  async guestCount(id){return (await pool.query('SELECT used FROM guest_trials WHERE id=$1',[id])).rows[0]?.used||0;},
+  async consumeGuest(id){const {rows}=await pool.query('INSERT INTO guest_trials(id,used) VALUES($1,1) ON CONFLICT(id) DO UPDATE SET used=guest_trials.used+1 WHERE guest_trials.used<5 RETURNING used',[id]);return rows[0]?.used??null;},
   async register(email,password){const id=randomUUID();await pool.query('INSERT INTO users(id,email,password_hash) VALUES($1,$2,$3)',[id,email,await hashPassword(password)]);return{id,email,role:'member',auth_version:0};},
   async login(email,password){const {rows}=await pool.query('SELECT * FROM users WHERE email=$1',[email]);const row=rows[0];const fallback='00000000000000000000000000000000:'+ '00'.repeat(64);if(!await verifyPassword(password,row?.password_hash||fallback)||!row||row.suspended)return null;return{id:row.id,email:row.email,role:row.role,auth_version:row.auth_version};},
   async session(user){const c=await pool.connect();try{await c.query('BEGIN');const row=(await c.query('SELECT suspended,auth_version FROM users WHERE id=$1 FOR UPDATE',[user.id])).rows[0];if(!row||row.suspended||row.auth_version!==user.auth_version)throw Object.assign(Error('Account changed. Please sign in again.'),{status:401});const token=randomBytes(32).toString('hex');await c.query("INSERT INTO sessions VALUES($1,$2,now()+interval '30 days')",[digest(token),user.id]);await c.query('COMMIT');return token;}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}},
