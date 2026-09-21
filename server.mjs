@@ -7,6 +7,7 @@ import {timingSafeEqual,createHash,randomUUID} from 'node:crypto';
 import {modelManager,validModel} from './models.mjs';
 import {accounts,digest} from './accounts.mjs';
 import {cpuThreads,streamResponse} from './inference.mjs';
+import {adminRoute,adminLogin,publicUser,validEmail,forcedLocks} from './admin-api.mjs';
 const key=process.env.ACCESS_KEY;
 if(!key||key.length<24)throw Error('ACCESS_KEY must be at least 24 characters');
 const upstream=process.env.OLLAMA_URL||'http://127.0.0.1:11434';
@@ -15,11 +16,14 @@ const backends=JSON.parse(process.env.MODEL_BACKENDS||'{}');
 const db=process.env.DATABASE_URL?await accounts(process.env.DATABASE_URL):null;
 const approved=JSON.parse(process.env.PUBLIC_MODELS||'[]');
 const userActive=new Set();let authActive=0;
+const running=new Set();
+const cancel=filter=>{for(const run of running)if((filter.user&&filter.user===run.user)||(filter.model&&filter.model===run.model))run.controller.abort();};
+async function lockedModels(){return new Set([...forcedLocks,...(db?await db.lockedModels():[])]);}
 const threads=await cpuThreads();const capacity=Number(process.env.MAX_CONCURRENT_CHATS)||Math.max(2,2*(Object.keys(backends).length+1));console.log('Inference CPU threads:',threads,'gateway concurrency:',capacity);
 const releaseDir=process.env.RELEASE_DIR||'/data/releases';let uploading=false;
 async function json(req,max=2000000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw Object.assign(Error('Request too large'),{status:413});}try{return JSON.parse(body);}catch{throw Object.assign(Error('Invalid JSON'),{status:400});}}
 async function remote(backend,route,body,signal){if(!Object.hasOwn(backends,backend))throw Error('Unknown model server');const r=await fetch(backends[backend]+route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:signal||AbortSignal.timeout(15000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Model server unavailable');return v;}
-const assets={'/tb-emblem.svg':['ui/tb-emblem.svg','image/svg+xml'],'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/stream.js':['ui/stream.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
+const assets={'/admin':['ui/admin.html','text/html'],'/admin.js':['ui/admin.js','text/javascript'],'/admin.css':['ui/admin.css','text/css'],'/account-reset.js':['ui/account-reset.js','text/javascript'],'/tb-emblem.svg':['ui/tb-emblem.svg','image/svg+xml'],'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/stream.js':['ui/stream.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
 let active=0;
 http.createServer(async(req,res)=>{
  const send=(code,v)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(v));};
@@ -51,22 +55,30 @@ http.createServer(async(req,res)=>{
   if(!['GET','HEAD'].includes(req.method)&&req.headers.origin&&!origins.has(req.headers.origin))return send(403,{error:'Origin not allowed'});
   if(url.pathname.startsWith('/api/auth/')){
    if(!db)return send(503,{error:'Accounts are starting. Please try again shortly.'});
-   if(req.method==='GET'&&url.pathname==='/api/auth/me')return send(200,{user:await db.user(session)});
+   if(req.method==='GET'&&url.pathname==='/api/auth/me')return send(200,{user:publicUser(await db.user(session))});
    if(req.method==='POST'&&url.pathname==='/api/auth/logout'){await db.logout(session);res.setHeader('Set-Cookie','railcode_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0');return send(200,{ok:true});}
+   if(req.method==='POST'&&url.pathname==='/api/auth/reset'){
+    const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress).split(',').at(-1).trim();
+    if(authActive>=4||!await db.limit('reset:'+digest(ip),20,900))return send(429,{error:'Too many attempts. Try again later.'});
+    const input=await json(req,4000);if(!/^[0-9a-f]{64}$/.test(input.token||'')||typeof input.password!=='string'||input.password.length<12||input.password.length>128)return send(400,{error:'Use a valid reset link and a password of 12–128 characters.'});
+    if(authActive>=4)return send(429,{error:'Password reset is busy. Please try again shortly.'});authActive++;try{if(!await db.resetPassword(input.token,input.password))return send(400,{error:'This reset link is expired or has already been used.'});return send(200,{ok:true});}finally{authActive--;}
+   }
    if(req.method!=='POST'||!['/api/auth/register','/api/auth/login'].includes(url.pathname))return send(404,{error:'Not found'});
    const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress).split(',').at(-1).trim();
    if(authActive>=4||!await db.limit('auth:'+digest(ip),20,900))return send(429,{error:'Too many attempts. Try again in 15 minutes.'});
    const input=await json(req,4000);const email=String(input.email||'').trim().toLowerCase(),password=input.password;
-   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||typeof password!=='string'||password.length<12||password.length>128)return send(400,{error:'Use a valid email and a password of 12–128 characters.'});
+   const registration=url.pathname.endsWith('/register');
+   if((!validEmail(email)&&!(email&&email===adminLogin&&!registration))||(registration&&email===adminLogin)||typeof password!=='string'||password.length<12||password.length>128)return send(400,{error:'Use a valid email and a password of 12–128 characters.'});
    if(authActive>=4)return send(429,{error:'Sign-in is busy. Please try again shortly.'});authActive++;
    try{let user;try{user=url.pathname.endsWith('/register')?await db.register(email,password):await db.login(email,password);}catch(e){if(e.code==='23505')return send(409,{error:'Unable to create this account. Try signing in.'});throw e;}
     if(!user)return send(401,{error:'Email or password is incorrect.'});const token=await db.session(user);
     res.setHeader('Set-Cookie','railcode_session='+token+'; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000');
-    return send(200,{user,...(req.headers['x-railcode-client']==='desktop'?{token}:{})});
+    return send(200,{user:publicUser(user),...(req.headers['x-railcode-client']==='desktop'?{token}:{})});
    }finally{authActive--;}
   }
   const user=admin?null:await db?.user(session);
   if(!admin&&!user)return send(401,{error:'Sign in to your free ThunderLink AI account.'});
+  if(url.pathname.startsWith('/api/admin/'))return await adminRoute({req,url,send,json,db,user,internal:admin,approved,cancel});
   if(url.pathname.startsWith('/api/conversations')){
    if(!user)return send(403,{error:'A user account is required'});
    const id=url.pathname.split('/')[3];if(id&&!/^[0-9a-f-]{36}$/.test(id))return send(400,{error:'Invalid conversation'});
@@ -82,7 +94,7 @@ http.createServer(async(req,res)=>{
   if(req.method==='GET'&&url.pathname==='/api/backends')return send(200,{backends:['local',...Object.keys(backends)]});
   if(req.method==='GET'&&url.pathname==='/api/models'){
    const local=await models.installed();const all=[...local.models.map(m=>({...m,backend:'local'}))],unavailable=[];
-   await Promise.all(Object.keys(backends).map(async b=>{try{const v=await remote(b,'/api/models');all.push(...v.models.map(m=>({...m,name:b+'::'+m.name,backend:b})));}catch{unavailable.push(b);}}));return send(200,{models:admin?all:approved.flatMap(a=>all.some(m=>m.name===a.name)?[{name:a.name,label:a.label,tools:!!a.tools,vision:!!a.vision}]:[]),...(admin?{unavailable}:{})});
+   await Promise.all(Object.keys(backends).map(async b=>{try{const v=await remote(b,'/api/models');all.push(...v.models.map(m=>({...m,name:b+'::'+m.name,backend:b})));}catch{unavailable.push(b);}}));const locks=await lockedModels();return send(200,{models:admin?all:approved.flatMap(a=>!locks.has(a.name)&&all.some(m=>m.name===a.name)?[{name:a.name,label:a.label,tools:!!a.tools,vision:!!a.vision}]:[]),...(admin?{unavailable}:{})});
   }
   if(req.method==='GET'&&url.pathname==='/api/download')return send(200,url.searchParams.get('backend')&&url.searchParams.get('backend')!=='local'?await remote(url.searchParams.get('backend'),'/api/download'):{job:models.status()});
   if(req.method==='GET'&&url.pathname==='/api/catalog'){
@@ -98,16 +110,18 @@ http.createServer(async(req,res)=>{
   if(req.method!=='POST'||req.url!=='/api/chat')return send(404,{error:'Not found'});
   const input=await json(req);if(!Array.isArray(input.messages)||input.messages.length>500)return send(400,{error:'messages required (maximum 500)'});
   if(!admin&&!approved.some(a=>a.name===input.model))return send(403,{error:'This model is not available for public use'});
+  if(!admin&&(await lockedModels()).has(input.model))return send(403,{error:'This model is temporarily locked. Please choose another model.'});
   if(user){if(userActive.has(user.id))return send(429,{error:'A response is already running for your account.'});if(!await db.limit('chat:'+user.id,Number(process.env.DAILY_MESSAGE_LIMIT||200),86400))return send(429,{error:'Daily fair-use limit reached. Please return tomorrow.'});}
   if(active>=capacity||user&&userActive.has(user.id))return send(429,{error:'A response is already running. Please try again shortly.'});
   if(user)userActive.add(user.id);
   active++;
+  const controller=new AbortController(),runState={user:user?.id,model:input.model,controller};running.add(runState);res.on('close',()=>controller.abort());
   try{
-  if(typeof input.model==='string'&&input.model.includes('::')){const [backend,model]=input.model.split('::');if(!Object.hasOwn(backends,backend))return send(400,{error:'Unknown model server'});const controller=new AbortController();res.on('close',()=>controller.abort());const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(600000)]);if(input.stream===true)return await streamResponse(res,()=>fetch(backends[backend]+'/api/chat',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({...input,model}),signal}),signal);return send(200,await remote(backend,'/api/chat',{...input,model},signal));}
+  if(typeof input.model==='string'&&input.model.includes('::')){const [backend,model]=input.model.split('::');if(!Object.hasOwn(backends,backend))return send(400,{error:'Unknown model server'});const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(600000)]);if(input.stream===true)return await streamResponse(res,()=>fetch(backends[backend]+'/api/chat',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({...input,model}),signal}),signal);return send(200,await remote(backend,'/api/chat',{...input,model},signal));}
   if(!validModel(input.model))return send(400,{error:'Invalid model name'});
   const installed=await models.installed();if(!installed.models.some(m=>m.name===input.model||m.name===input.model+':latest'))return send(400,{error:'This model is not ready yet. Please choose another model.'});
-  const controller=new AbortController();res.on('close',()=>controller.abort());
+  
    const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(600000)]),run=()=>fetch(upstream+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:input.model,messages:input.messages,tools:input.tools||[],stream:input.stream===true,think:false,keep_alive:'30m',options:{num_ctx:8192,num_predict:4096,num_thread:threads}}),signal});if(input.stream===true)return await streamResponse(res,run,signal);const r=await run();res.writeHead(r.status,{'Content-Type':'application/json'});res.end(await r.text());
-  }finally{active--;if(user)userActive.delete(user.id);}
- }catch(e){console.error('Request failed:',e.code||e.name);if(!res.headersSent)send(e.status||502,{error:e.status?e.message:'Service temporarily unavailable. Please try again.'});else res.end();}
+  }finally{running.delete(runState);active--;if(user)userActive.delete(user.id);}
+ }catch(e){console.error('Request failed:',e.code||e.name);if(!res.headersSent)send(e.code==='23505'?409:e.status||502,{error:e.code==='23505'?'That email is already in use.':e.status?e.message:'Service temporarily unavailable. Please try again.'});else res.end();}
 }).listen(Number(process.env.PORT||8080),'::');
