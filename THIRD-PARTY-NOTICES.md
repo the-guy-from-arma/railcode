@@ -1,3 +1,9 @@
+## Hosted model attribution
+
+Built with Llama and other open-source projects.
+Llama 3.2 license: https://www.llama.com/llama3_2/license/
+Model weights retain their upstream licenses and notices. See ADVANCED-MODELS.md.
+
 ## Desktop operator component
 
 The unmodified Python CLI and core in operator-source are from:
