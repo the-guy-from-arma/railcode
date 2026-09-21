@@ -102,5 +102,6 @@ This document distinguishes the assessed baseline from the implementation log be
 ## Implementation log
 
 - Assessment complete. Phase 1 code implemented with 45 passing tests, including eight Auto tests. Browser fixture verified default Auto, actual-model activity, manual selection and 390px phone layout.
-- Isolated PostgreSQL verification could not obtain a connection because existing Railway CLI credentials were rejected. No schema was created by that attempt. Live migration/inference verification remains pending deployment. Railway browser displays a past-due billing notice; no payment actions were taken.
-- Phase 2 and subsequent phases have not begun; verify the first production change before proceeding.
+- Production verified on 2026-09-21: implementation commit `0ccd89db5c874b589824e477c2852969f28872f5`, build `0.0.0020`. Auto selected Lightning and completed a real response; actual model, routing metadata and response persisted in PostgreSQL. Manual inference, saved-history round trip, cross-account isolation and one fair-use charge per accepted chat passed. Both disposable verification accounts were removed.
+- Isolated PostgreSQL verification could not obtain a connection because existing Railway CLI credentials were rejected. No schema was created by that attempt. Production startup and persisted Auto request verified the additive migration; an isolated recovery rehearsal remains unverified. Railway displayed a past-due billing notice, but the deployment completed. No payment actions were taken.
+- Phase 2 and subsequent phases have not begun. The first production increment is verified; proceed through the ordered roadmap as separate tested changes.

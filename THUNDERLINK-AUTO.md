@@ -35,4 +35,8 @@ Conversation `model` remains `thunderlink-auto` so future turns can route indepe
 
 ## Verification status
 
-Local unit/integration suite and browser fixture checks are recorded in `THUNDERLINK-PLATFORM-ROADMAP.md`. The isolated PostgreSQL check was attempted but Railway CLI authorization was rejected before any database changes; the migration needs deployment verification. Production readiness requires confirming the deployed build, a signed-in Auto response, manual response, routing record and saved-history round trip. Do not treat a passed fixture as evidence of live inference performance.
+Verified on 2026-09-21: implementation commit `0ccd89db5c874b589824e477c2852969f28872f5`, live build `0.0.0020`. All 45 local unit/integration tests passed. Browser fixtures verified default Auto, selected-model activity, manual switching and a 390px phone layout.
+
+Production smoke checks used two disposable accounts. The catalog exposed Auto and 25 installed manual models. Auto selected Lightning and returned a complete greeting. Admin request inspection confirmed the actual model, complete response and `routing.mode=auto` persisted in PostgreSQL, verifying the additive migration on production startup. Saved history round-tripped; another account could neither read the conversation nor submit an Auto request against it. A manual reply also completed. The two accepted chats consumed exactly two fair-use requests. Both test accounts were removed after verification.
+
+The isolated PostgreSQL rehearsal could not obtain credentials because Railway CLI authorization was rejected before any database changes. Production verification above covers the migration and request persistence, not a full database recovery exercise or every model's performance. Railway also displayed a past-due billing notice; deployment completed despite that notice. No payment actions were taken.
