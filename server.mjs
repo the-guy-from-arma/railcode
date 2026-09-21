@@ -26,7 +26,7 @@ http.createServer(async(req,res)=>{
  try{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
   if(req.url==='/health')return send(200,{status:'ok'});
-  if(req.method==='GET'&&req.url==='/download/windows'){let info;try{info=await stat(releaseDir+'/Railcode.exe');}catch{return send(503,{error:'Windows download is being prepared. Please try again shortly.'});}res.writeHead(200,{'Content-Type':'application/vnd.microsoft.portable-executable','Content-Disposition':'attachment; filename="Railcode.exe"','Content-Length':info.size,'Cache-Control':'no-cache'});return createReadStream(releaseDir+'/Railcode.exe').pipe(res);}
+  if(req.url==='/download/windows')return send(404,{error:'Not found'});
   if(req.method==='GET'&&assets[req.url]){const [file,type]=assets[req.url];res.writeHead(200,{'Content-Type':type});return res.end(await readFile(new URL(file,import.meta.url)));}
   const url=new URL(req.url,'http://localhost');
   res.setHeader('Cache-Control','no-store');
