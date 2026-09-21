@@ -27,3 +27,23 @@ Administrator accounts cannot be suspended, deleted, or renamed from the admin p
 Use the private service bearer key from a trusted operator environment to call `POST /api/admin/accounts` with the reserved login, then place its returned UUID in `ADMIN_USER_IDS` and redeploy. Generate a setup link using `POST /api/admin/accounts/<UUID>/reset` with an empty JSON object. Share that link privately with its owner. Provisioned accounts start with a random unknown password; never create a shared default password.
 
 The browser exposes account management and model availability only. Model installation and Railway credentials remain under infrastructure administration.
+
+## Operations dashboard
+
+The dashboard refreshes every 15 seconds while visible, with Pause and Refresh controls. Overview shows real account counts, requests in the last 24 hours, recorded tokens, model usage, and a 24-hour request chart. Tracking starts at deployment; historical token counts are not reconstructed. Interrupted generation may not supply token counts and is explicitly shown without counts.
+
+Live activity lists model requests and their prompts, including partial responses saved at most every two seconds. Detailed request records expire after 30 days; lifetime measured usage totals remain. Conversations can be searched by account, title, or message. Administrator content reviews are audited. Account deletion cascades through requests and usage totals; conversation deletion removes linked request detail. The public interface and signup text disclose administrative review for support and safety.
+
+Member, Builder, and Researcher roles start at 200 requests per 24-hour window. The dashboard can add roles, change limits, assign accounts, and restrict each model to selected roles. Empty role selections mean administrators only. All-roles policies include future roles. Roles never grant administration. API endpoints enforce policies even if a user submits a model ID directly. Model locks override all public roles, including administrators. Fair-use windows begin with the first accepted request; requests rejected for quota or gateway capacity do not consume additional allowance.
+
+## Railway feeds
+
+Railway token setup is deferred. Until configured, the Infrastructure navigation and log feeds are hidden; the overview shows application concurrency, capacity, uptime, and database connectivity instead. No Railway token is required for account, request, conversation, role, or usage statistics.
+
+Configure `OPS_RAILWAY_TOKEN`, `OPS_PROJECT_ID`, and `OPS_ENVIRONMENT_ID` on the main service. Use a project/environment-scoped token. It stays server-side; there is no general GraphQL proxy. The app issues fixed read queries and validates selected services against the project. Project tokens have Railway permissions broader than reading metrics, so keep the token private. Never put it in browser assets.
+
+Feeds include all project services, deployment state, CPU/memory/volume measurements, aggregate environment logs, and selected-service runtime/build/HTTP logs. Recent results are cached for 15 seconds. Unavailable or stale data is labeled; missing measurements display a dash. Resource telemetry can lag. Known environment secrets and common credential patterns are redacted from displayed log messages; avoid logging secrets in application code in the first place.
+
+## Coffee comparison
+
+The bottom-left chat usage card shows measured input/output tokens, fair-use requests remaining, and a hypothetical coffee equivalent. It never charges users or purchases credits. Example rates are deliberately not presented as provider pricing or real hosting costs. Optional Railway variables: `COFFEE_INPUT_USD_PER_MILLION` (default 1), `COFFEE_OUTPUT_USD_PER_MILLION` (default 3), and `COFFEE_CUP_USD` (default 5). Values should be positive numbers. The modal and dashboard show the exact assumptions used.
