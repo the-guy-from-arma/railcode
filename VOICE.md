@@ -19,7 +19,7 @@ The browser calls the main application's authenticated `/api/voice/*` gateway. O
 | Default speech | Kokoro-82M | Apache-2.0 weights, https://huggingface.co/hexgrad/Kokoro-82M |
 | Experimental speech | VibeVoice-Realtime-0.5B | MIT, https://huggingface.co/microsoft/VibeVoice-Realtime-0.5B |
 
-VibeVoice upstream code is pinned in the Dockerfile. Only bundled upstream voice presets are used; no voice cloning or uploaded speaker references are accepted. VibeVoice is available as Aurora, an explicitly slower experimental voice. Its model card describes research/development use and limitations. The public conversation UI defaults to Kokoro; users can select Aurora when it is ready.
+VibeVoice upstream code is pinned in the Dockerfile. Only bundled upstream voice presets are used; no voice cloning or uploaded speaker references are accepted. VibeVoice is available as Aurora, an explicitly slower experimental voice. Its model card describes research/development use and limitations. The current minimal conversation UI uses Kokoro af_heart; voice selection is planned in Settings.
 
 ## Model fleet mapping
 
@@ -36,7 +36,7 @@ Public availability requires an installed model, inclusion in `PUBLIC_MODELS`, a
 
 ## Runtime behavior
 
-The microphone starts only after a user gesture and browser permission. Audio is resampled to mono 16 kHz WAV; silence detection proposes an utterance boundary and server Silero confirms speech before transcription. Dictation fills the composer for review. Conversation mode sends the recognized text through the ordinary account chat path. Replies use fixed synthetic voices and are played in speech segments as text arrives. Tap Interrupt reply to stop generation/playback and speak again. Closing voice, hiding the tab, or leaving the page stops microphone tracks, audio processing and requests.
+The microphone starts only after a user gesture and browser permission. Audio is resampled to mono 16 kHz WAV; silence detection proposes an utterance boundary and server Silero confirms speech before transcription. Dictation fills the composer for review. Conversation mode sends the recognized text through the ordinary account chat path. Replies use fixed synthetic voices and are played in speech segments as text arrives. The current UI exposes mute and end. Input pauses while a reply is generated/played; true barge-in is future work. End stops generation/playback. Closing voice, hiding the tab, or leaving the page stops microphone tracks, audio processing and requests.
 
 Workers process audio in memory without saving recordings or logging text. Conversation transcripts follow the existing account history and administrator review policy. Requests require authenticated, non-suspended accounts and are rate limited. Each speech worker permits one inference at a time; uploads and output lengths are bounded. Health `ready:false` means downloading/warming up, and must not be treated as inference-ready. CPU hosting has variable latency and does not guarantee real-time performance.
 

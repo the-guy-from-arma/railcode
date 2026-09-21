@@ -1,0 +1,57 @@
+import {once} from 'node:events';
+import {AUTO_MODEL,classifyRequest,rankModels,boundedHistory} from './auto-router.mjs';
+import {executeAuto} from './provider-stream.mjs';
+import {identityMessages} from './identity.mjs';
+import {personalize} from './profile.mjs';
+import {roleCanUse} from './admin-api.mjs';
+
+export function autoChat({db,approved,inventory,lockedModels,runs,capacity,fetchResponse}) {
+  return async ({input,user,session,res,send}) => {
+    if(!user||!db)return send(403,{error:'Sign in to use ThunderLink Auto.'});
+    if(!Array.isArray(input.messages)||!input.messages.length||input.messages.length>500||input.messages.some(m=>!m||!['user','assistant'].includes(m.role)||typeof m.content!=='string'||m.images?.length)||input.messages.at(-1).role!=='user')return send(400,{error:'Auto currently supports text messages and voice transcripts. Attachments are coming later.'});
+    if(input.conversationId&&(typeof input.conversationId!=='string'||!/^[0-9a-f-]{36}$/.test(input.conversationId)||!await db.get(user,input.conversationId)))return send(404,{error:'Conversation not found'});
+    const scope=input.conversationId?user.id+':'+input.conversationId:user.id;
+    if(runs.has(scope))return send(409,{code:'CHAT_ACTIVE',error:'A response is already running in this conversation.'});
+    if(runs.size>=capacity)return send(429,{code:'MODEL_BUSY',error:'Chat is busy. Please try again shortly.'});
+    const run=runs.start(user.id,AUTO_MODEL,scope),signal=AbortSignal.any([run.controller.signal,AbortSignal.timeout(180000)]);
+    res.once('close',()=>run.stop());let heartbeat,requestId,output='',lastProgress=0,progress=Promise.resolve();
+    try {
+      const category=classifyRequest(input.messages),snapshot=await inventory.get(),locks=await lockedModels(),access=await db.modelAccess();
+      signal.throwIfAborted();const currentUser=await db.user(session);if(!currentUser)return send(401,{error:'Please sign in again.'});
+      const candidates=rankModels(approved,{category,installed:new Set(snapshot.models.map(m=>m.name)),locks,permitted:name=>roleCanUse(currentUser,name,access)});
+      if(!candidates.length)return send(503,{error:'No permitted model is available for Auto right now. Please try again shortly.'});
+      const profile=await db.profile(currentUser);
+      const prepare=model=>{
+        const base=personalize(identityMessages([],{label:model.label,inputMode:input.inputMode==='voice'?'voice':'text',catalog:candidates}),profile);
+        // Bounded character budget is a conservative heuristic, not exact tokenization.
+        const budget=Math.max(1000,Math.min(16000,(model.contextLimit-model.outputLimit)*3)-JSON.stringify(base).length);
+        const history=boundedHistory(input.messages,budget);
+        if(history.length<input.messages.length)base[0].content+=' Earlier conversation turns were omitted to fit this model. Ask for missing context if needed.';
+        if(category==='research')base[0].content+=' This chat has no live search or retrieval tools. Do not claim to have researched current sources; explain that limitation when relevant.';
+        return [...base,...history];
+      };
+      prepare(candidates[0]); // Reject an oversized latest message before consuming quota.
+      if(!await db.consumeChat(currentUser,await db.roleLimit(currentUser)))return send(429,{error:'Your fair-use request allowance is used up. Check Usage for the reset time.'});
+      if(input.stream===true){res.writeHead(200,{'Content-Type':'application/x-ndjson','Cache-Control':'no-cache, no-transform','X-Accel-Buffering':'no'});res.flushHeaders();}
+      const emit=async event=>{if(input.stream===true&&!res.destroyed&&!res.write(JSON.stringify(event)+'\n'))await once(res,'drain',{signal});};
+      heartbeat=setInterval(()=>{if(input.stream===true&&!res.destroyed)res.write('{"status":"loading"}\n');},10000);
+      const result=await executeAuto({candidates,signal,prepare,fetchResponse,
+        authorize:async model=>{const actor=await db.user(session);if(!actor)throw Object.assign(Error('Please sign in again.'),{status:401});return !(await lockedModels()).has(model.name)&&roleCanUse(actor,model.name,await db.modelAccess());},
+        onAttempt:async(model,attempt,messages)=>{
+          run.model=model.name;output='';lastProgress=0;requestId=await db.beginRequest(currentUser,{model:model.name,messages,conversationId:input.conversationId,routing:{mode:'auto',category,attempt,fallback:attempt>1}});
+          console.log(JSON.stringify({event:'auto.route',requestId,model:model.label,category,attempt}));
+        },
+        onEvent:async event=>{
+          if(event.routing)event.routing={...event.routing,category,requestId};
+          if(event.message?.content){output+=event.message.content;if(Date.now()-lastProgress>2000){lastProgress=Date.now();const id=requestId,text=output;progress=progress.then(()=>db.progressRequest(id,text)).catch(()=>{});}}
+          await emit(event);
+        },
+        onFinish:async(model,result)=>{await progress;if(requestId)try{await db.finishRequest(requestId,result);}catch(e){console.error('Auto usage recording failed:',e.code||e.name);}requestId=null;},
+      });
+      if(input.stream===true)res.end();else send(200,{message:{role:'assistant',content:output},done:true,routing:{label:result.label,category,attempt:result.attempt}});
+    } catch(error) {
+      const message=signal.aborted?'The response timed out or was stopped.':error.status?error.message:'Auto could not finish this response. Please try again or select a model.';
+      if(!res.destroyed){if(res.headersSent){res.write(JSON.stringify({error:message})+'\n');res.end();}else send(error.status||503,{error:message});}
+    } finally {clearInterval(heartbeat);run.stop();}
+  };
+}

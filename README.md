@@ -1,13 +1,13 @@
-# Railcode
+# ThunderLink AI / RailCode
 
-A public web and Windows desktop assistant with Railway-hosted Ollama models.
+ThunderLink AI is the public browser/PWA product in this shared RailCode repository. Retained Windows desktop adapters are future integration foundations; the public desktop download is disabled. See THUNDERLINK-PLATFORM-ROADMAP.md for the assessed architecture and THUNDERLINK-AUTO.md for automatic routing.
 Open https://railcode-production.up.railway.app and create a free account. No access key, model download, or local Ollama installation is required.
 
 ## Accounts and conversations
 
 Email/password registration and sign-in use PostgreSQL. Passwords are salted and scrypt-hashed; opaque 30-day sessions are stored hashed in PostgreSQL. Web sessions use Secure, HttpOnly, SameSite cookies. Desktop sessions use Windows credential encryption. Conversations belong to the signed-in user and sync between clients, with optimistic version checks preventing silent overwrites. The database uses a dedicated Railway volume and private networking.
 
-Email verification and password recovery are not implemented yet. No emails are sent. Authentication has rate limits; chat permits one active response per account, two simultaneous responses per worker, with aggregate gateway capacity based on the number of workers, and a configurable daily fair-use limit (default 200 model calls). Desktop tool-loop steps count as model calls. Hosting costs are paid by the service owner.
+Email verification and automated recovery email delivery are not implemented. Administrators can issue single-use password reset links. No emails are sent. Authentication has rate limits; chat permits one active response per conversation, two simultaneous responses per worker, with aggregate gateway capacity based on the number of workers, and a configurable daily fair-use limit (default 200 model calls). Desktop tool-loop steps count as model calls. Hosting costs are paid by the service owner.
 
 ## Curated models
 
@@ -17,7 +17,9 @@ The main gateway routes prefixed models to private model services configured by 
 
 Railway Hobby currently allows ten volumes in this project, each 5 GB; 8 GB is the service RAM limit. A volume cannot be pooled across model servers to fit a larger model. CPU inference can be slow. Larger models require more memory and storage.
 
-## Desktop
+## Retained desktop foundations (not currently released)
+
+The following describes the retained adapter design, not current end-to-end browser/desktop parity. The current renderer uses browser APIs and the public gateway strips client tools; IPC integration and authorization must be restored and tested before distributing a desktop build.
 
 Open the Windows portable executable and sign in to the same account. Open a project to enable file tools. Local project files remain on the computer; prompts, relevant file excerpts, and tool outputs are sent to the selected Railway model. Conversations, including text tool results, are saved in PostgreSQL.
 
@@ -31,13 +33,13 @@ File writes and shell commands also require review. File tools restrict paths to
 
 Node 24: npm ci, npm test, npm start. Windows builds use npm run dist. Prepare operator-runtime/python with the embeddable Python 3.13 runtime and the packages in operator-source/requirements.txt; enable site and add ../source plus ../../operator-source in python313._pth. The build bundles Python and complete operator source as resources. No runtime dependency installation is needed by end users.
 
-Railway: connect main to the repository; mount /data; set ACCESS_KEY, MODEL, PORT=8080. Main also needs DATABASE_URL, PUBLIC_ORIGIN, MODEL_BACKENDS, and PUBLIC_MODELS. PostgreSQL schema initializes on startup. Only the main gateway needs a public HTTPS domain; workers and PostgreSQL stay private. A healthy gateway does not imply every model has finished downloading.
+Railway: connect main to the repository; mount /data; set ACCESS_KEY, MODEL, PORT=8080. Main also needs DATABASE_URL, PUBLIC_ORIGIN, MODEL_BACKENDS, and PUBLIC_MODELS. PostgreSQL schema initializes on startup. Cross-project workers use authenticated HTTPS endpoints; Ollama itself listens on loopback. PostgreSQL uses private networking from the gateway. A healthy gateway does not imply every model has finished downloading.
 
-This is an independent implementation inspired by https://github.com/ilysenko/codex-desktop-linux, not OpenAI's application or full feature parity. Automatic updates, rich diff editing, worktrees, scheduling, and MCP plugins are not implemented. Desktop automation requires an interactive Windows session and remains dependent on model capability.
+This is an independent implementation inspired by https://github.com/ilysenko/codex-desktop-linux, not OpenAI's application or full feature parity. Automatic updates, rich diff editing, worktrees and scheduling are not implemented. A bounded server-side read-only MCP agent pilot is implemented; see AGENTS-PILOT.md. Desktop automation requires an interactive Windows session and remains dependent on model capability.
 Prepare the bundled desktop operator for a reproducible Windows build with
 `node deploy/prepare-operator.mjs` before `npm run dist`. The Python archive is
 SHA-256 pinned, and operator dependencies are pinned in operator-requirements.lock.txt.
-The public Windows download is served from the main volume at /download/windows;
+The public Windows download at /download/windows is currently disabled;
 only the administrator may upload a release, and the server verifies its SHA-256.
 
 Responses stream to the browser and desktop as tokens arrive. Loading and reasoning show elapsed time; Stop cancels the upstream request. CPU threads are capped at the container quota (at most eight) instead of host core count. Models remain warm for 30 minutes.

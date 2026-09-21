@@ -1,3 +1,6 @@
+import {AUTO_MODEL,AUTO_LABEL} from './auto-router.mjs';
+import {modelInventory} from './model-inventory.mjs';
+import {autoChat} from './auto-chat.mjs';
 import {validateProfile,personalize} from './profile.mjs';
 import {agentService} from './agent-service.mjs';
 import {identityMessages,IDENTITY_MARKER} from './identity.mjs';
@@ -34,6 +37,12 @@ async function lockedModels(){return new Set([...forcedLocks,...(db?await db.loc
 const budget=modelBudget();
 const threads=await cpuThreads();const capacity=Number(process.env.MAX_CONCURRENT_CHATS)||Math.max(2,2*(Object.keys(backends).length+1));console.log('Inference CPU threads:',threads,'gateway concurrency:',capacity);
 async function modelCatalog(user){const locks=await lockedModels(),access=db?await db.modelAccess():new Map();return approved.filter(m=>!locks.has(m.name)&&roleCanUse(user,m.name,access)).map(({label})=>({label}));}
+const inventory=modelInventory({providers:{local:signal=>models.installed(signal),...Object.fromEntries(Object.keys(backends).map(id=>[id,signal=>remote(id,'/api/models',undefined,signal)]))}});
+const auto=autoChat({db,approved,inventory,lockedModels,runs,capacity,fetchResponse:async(model,messages,signal)=>{
+ const [backend,id]=model.name.includes('::')?model.name.split('::'):['local',model.name];
+ if(backend!=='local'&&!Object.hasOwn(backends,backend))throw Error('Unknown provider');
+ return fetch((backend==='local'?upstream:backends[backend])+'/api/chat',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',...(backend==='local'?{}:{Authorization:'Bearer '+(backendKeys[backend]||key)})},body:JSON.stringify({model:id,messages,stream:true,think:false,keep_alive:'30m',options:{...budget,num_thread:threads,num_ctx:model.contextLimit,num_predict:model.outputLimit}}),signal});
+}});
 const guest=guestGateway({db,key,approved,backends,backendKeys,runs,capacity,lockedModels,hash:digest});
 const agents=agentService({db,approved,lockedModels,modelCatalog,infer:async(model,{messages,tools,signal},owner)=>{
  if(runs.size>=capacity)throw Error('Inference capacity reached');
@@ -130,8 +139,7 @@ http.createServer(async(req,res)=>{
   if(['/api/install','/api/catalog','/api/backends','/api/download'].includes(url.pathname)&&!admin)return send(403,{error:'Administrator access required'});
   if(req.method==='GET'&&url.pathname==='/api/backends')return send(200,{backends:['local',...Object.keys(backends)]});
   if(req.method==='GET'&&url.pathname==='/api/models'){
-   const local=await models.installed();const all=[...local.models.map(m=>({...m,backend:'local'}))],unavailable=[];
-   await Promise.all(Object.keys(backends).map(async b=>{try{const v=await remote(b,'/api/models');all.push(...v.models.map(m=>({...m,name:b+'::'+m.name,backend:b})));}catch{unavailable.push(b);}}));const locks=await lockedModels(),access=db?await db.modelAccess():new Map();return send(200,{models:admin?all:approved.flatMap(a=>!locks.has(a.name)&&roleCanUse(user,a.name,access)&&all.some(m=>m.name===a.name)?[{name:a.name,label:a.label,tools:!!a.tools,vision:!!a.vision}]:[]),...(admin?{unavailable}:{})});
+   const {models:all,unavailable}=await inventory.get();const locks=await lockedModels(),access=db?await db.modelAccess():new Map();const visible=approved.filter(a=>!locks.has(a.name)&&roleCanUse(user,a.name,access)&&all.some(m=>m.name===a.name));return send(200,{models:admin?all:visible.map(a=>({name:a.name,label:a.label,tools:!!a.tools,vision:!!a.vision})),...(!admin&&visible.some(a=>a.auto!==false)?{auto:{name:AUTO_MODEL,label:AUTO_LABEL}}:{}),...(admin?{unavailable}:{})});
   }
   if(req.method==='GET'&&url.pathname==='/api/download')return send(200,url.searchParams.get('backend')&&url.searchParams.get('backend')!=='local'?await remote(url.searchParams.get('backend'),'/api/download'):{job:models.status()});
   if(req.method==='GET'&&url.pathname==='/api/catalog'){
@@ -147,6 +155,7 @@ http.createServer(async(req,res)=>{
   if(req.method==='POST'&&url.pathname==='/api/chat/stop'){if(!user)return send(403,{error:'A user account is required'});const input=await json(req,1000);if(input.conversationId){if(typeof input.conversationId!=='string'||! /^[0-9a-f-]{36}$/.test(input.conversationId)||!await db.get(user,input.conversationId))return send(404,{error:'Conversation not found'});runs.cancel({scope:user.id+':'+input.conversationId});}else cancel({user:user.id});return send(200,{ok:true});}
   if(req.method!=='POST'||req.url!=='/api/chat')return send(404,{error:'Not found'});
   const input=await json(req);if(!Array.isArray(input.messages)||input.messages.length>500||input.messages.some(m=>!m||typeof m.content!=='string'))return send(400,{error:'messages required (maximum 500)'});
+  if(input.model===AUTO_MODEL)return await auto({input,user,session,res,send});
   if(!admin){input.tools=[];input.messages=identityMessages(input.messages.filter(m=>['user','assistant'].includes(m.role)).map(({role,content})=>({role,content})),{label:approved.find(m=>m.name===input.model)?.label,inputMode:input.inputMode==='voice'?'voice':'text',catalog:await modelCatalog(user)});}
   else if(!input.messages[0]?.content?.startsWith(IDENTITY_MARKER))input.messages=identityMessages(input.messages,{label:approved.find(m=>m.name===input.model)?.label,catalog:await modelCatalog(user)});
   if(user)input.messages=personalize(input.messages,await db.profile(user));

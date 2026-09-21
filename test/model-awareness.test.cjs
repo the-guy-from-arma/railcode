@@ -1,8 +1,8 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
-test('runtime supplies public model purposes and qualifies operator training history',async()=>{
+test('runtime supplies public model purposes and preserves upstream attribution',async()=>{
  const {identityMessages}=await import('../identity.mjs');
  const text=identityMessages([],{label:'Thunder (Advanced assistance)',catalog:[{name:'private::upstream',label:'Thunder (Advanced assistance)'},{name:'hidden',label:'Tornado (Everyday questions)'}]})[0].content;
- assert.match(text,/Tornado \(Everyday questions\)/);assert.match(text,/multi-model/);assert.match(text,/Operator-provided training history/);assert.doesNotMatch(text,/private::upstream|hidden/);assert.match(text,/not a live health check/);
+ assert.match(text,/Tornado \(Everyday questions\)/);assert.match(text,/multi-model/);assert.match(text,/upstream attribution and licenses/);assert.doesNotMatch(text,/private::upstream|hidden/);assert.match(text,/not a live health check/);
  assert.match(identityMessages([])[0].content,/do not infer that no other models exist/);
 });
 test('agent retains supplied lineup during inference',async()=>{

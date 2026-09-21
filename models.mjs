@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 export function validModel(name){return typeof name==='string'&&name.length<=200&&(/^[a-zA-Z0-9][a-zA-Z0-9_.-]*(?:\/[a-zA-Z0-9_.-]+)?(?::[a-zA-Z0-9_.-]+)?$/.test(name)||/^hf\.co\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_.-]+(?::[a-zA-Z0-9_.-]+)?$/.test(name));}
 export function modelManager(upstream){
  let job=null;
- async function installed(){const r=await fetch(upstream+'/api/tags',{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Ollama is not ready');return r.json();}
+ async function installed(signal){const r=await fetch(upstream+'/api/tags',{signal:signal||AbortSignal.timeout(15000)});if(!r.ok)throw Error('Ollama is not ready');return r.json();}
  async function pull(model){
   if(!validModel(model))throw Error('Enter an Ollama model name or hf.co/owner/repository:quantization');
   if(job?.state==='running')throw Error('A model download is already running');
