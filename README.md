@@ -34,3 +34,8 @@ Node 24: npm ci, npm test, npm start. Windows builds use npm run dist. Prepare o
 Railway: connect main to the repository; mount /data; set ACCESS_KEY, MODEL, PORT=8080. Main also needs DATABASE_URL, PUBLIC_ORIGIN, MODEL_BACKENDS, and PUBLIC_MODELS. PostgreSQL schema initializes on startup. Only the main gateway needs a public HTTPS domain; workers and PostgreSQL stay private. A healthy gateway does not imply every model has finished downloading.
 
 This is an independent implementation inspired by https://github.com/ilysenko/codex-desktop-linux, not OpenAI's application or full feature parity. Automatic updates, rich diff editing, worktrees, scheduling, and MCP plugins are not implemented. Desktop automation requires an interactive Windows session and remains dependent on model capability.
+Prepare the bundled desktop operator for a reproducible Windows build with
+`node deploy/prepare-operator.mjs` before `npm run dist`. The Python archive is
+SHA-256 pinned, and operator dependencies are pinned in operator-requirements.lock.txt.
+The public Windows download is served from the main volume at /download/windows;
+only the administrator may upload a release, and the server verifies its SHA-256.

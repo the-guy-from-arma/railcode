@@ -1,0 +1,2 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+test('password hashes are salted and reject incorrect passwords',async()=>{const {hashPassword,verifyPassword}=await import('../accounts.mjs');const a=await hashPassword('correct test password'),b=await hashPassword('correct test password');assert.notEqual(a,b);assert.equal(await verifyPassword('correct test password',a),true);assert.equal(await verifyPassword('incorrect test password',a),false);});

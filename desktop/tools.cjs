@@ -9,7 +9,7 @@ async function resolve(root, name='.') {
   if(!inside(target)) throw Error('Path is outside the project');
   let p=target;
   while(true) { try { if(!inside(await fs.realpath(p))) throw Error('Link escapes project'); break; } catch(e) { if(e.code!=='ENOENT') throw e; p=path.dirname(p); } }
-  if(name.split(/[\\/]/).some(s => s === '.git' || s === '.env' || s.startsWith('.env.'))) throw Error('Protected project metadata or secrets');
+  if(name.split(/[\\/]/).some(s => /^\.git$|^\.env(?:\.|$)/i.test(s))) throw Error('Protected project metadata or secrets');
   return target;
 }
 async function execute(root,name,args,approve) {

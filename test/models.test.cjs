@@ -1,0 +1,2 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+test('curated model names accept version dots but reject arbitrary URLs',async()=>{const {validModel}=await import('../models.mjs');for(const name of ['qwen3.5:4b','qwen2.5-coder:7b','granite3.3:2b','hf.co/bartowski/Qwen_Qwen3-0.6B-GGUF:Q4_K_M'])assert.equal(validModel(name),true,name);for(const name of ['https://evil/model','../secrets','a b',''])assert.equal(validModel(name),false,name);});

@@ -1,0 +1,20 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+if(process.platform!=='win32')throw Error('Build the Windows operator runtime on Windows.');
+const root=fileURLToPath(new URL('../',import.meta.url)),runtime=path.join(root,'operator-runtime'),pythonDir=path.join(runtime,'python');
+await fs.mkdir(pythonDir,{recursive:true});
+async function download(url,file,hash){const r=await fetch(url);if(!r.ok)throw Error('Download failed: '+r.status);const bytes=Buffer.from(await r.arrayBuffer());if(hash&&createHash('sha256').update(bytes).digest('hex')!==hash)throw Error('Python checksum mismatch');await fs.writeFile(file,bytes);}
+const zip=path.join(runtime,'python.zip'),bootstrap=path.join(runtime,'get-pip.py');
+await download('https://www.python.org/ftp/python/3.13.13/python-3.13.13-embed-amd64.zip',zip,'8766a8775746235e23cf5aee5027ab1060bb981d93110577adcf3508aa0cbd55');
+const quote=s=>"'"+s.replaceAll("'","''")+"'";
+execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',`Expand-Archive -LiteralPath ${quote(zip)} -DestinationPath ${quote(pythonDir)} -Force`],{windowsHide:true,stdio:'inherit'});
+await fs.writeFile(path.join(pythonDir,'python313._pth'),'python313.zip\n.\nLib/site-packages\n../../operator-source\n../source\nimport site\n');
+await download('https://bootstrap.pypa.io/get-pip.py',bootstrap);
+const python=path.join(pythonDir,'python.exe'),options={windowsHide:true,stdio:'inherit'},cache=path.join(runtime,'cache');
+execFileSync(python,[bootstrap,'--cache-dir',cache,'--no-warn-script-location'],options);
+execFileSync(python,['-m','pip','install','setuptools==84.0.0','wheel==0.48.0','--cache-dir',cache,'--no-warn-script-location'],options);
+execFileSync(python,['-m','pip','install','-r',path.join(root,'operator-requirements.lock.txt'),'--no-build-isolation','--cache-dir',cache,'--no-warn-script-location'],options);
+execFileSync(python,['-m','pip','check'],options);

@@ -1,6 +1,9 @@
 import http from 'node:http';
-import {readFile} from 'node:fs/promises';
-import {timingSafeEqual} from 'node:crypto';
+import {readFile,mkdir,rename,rm,stat} from 'node:fs/promises';
+import {createReadStream,createWriteStream} from 'node:fs';
+import {pipeline} from 'node:stream/promises';
+import {Transform} from 'node:stream';
+import {timingSafeEqual,createHash,randomUUID} from 'node:crypto';
 import {modelManager,validModel} from './models.mjs';
 import {accounts,digest} from './accounts.mjs';
 const key=process.env.ACCESS_KEY;
@@ -11,6 +14,7 @@ const backends=JSON.parse(process.env.MODEL_BACKENDS||'{}');
 const db=process.env.DATABASE_URL?await accounts(process.env.DATABASE_URL):null;
 const approved=JSON.parse(process.env.PUBLIC_MODELS||'[]');
 const userActive=new Set();let authActive=0;
+const releaseDir=process.env.RELEASE_DIR||'/data/releases';let uploading=false;
 async function json(req,max=2000000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw Object.assign(Error('Request too large'),{status:413});}try{return JSON.parse(body);}catch{throw Object.assign(Error('Invalid JSON'),{status:400});}}
 async function remote(backend,route,body,signal){if(!Object.hasOwn(backends,backend))throw Error('Unknown model server');const r=await fetch(backends[backend]+route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:signal||AbortSignal.timeout(15000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Model server unavailable');return v;}
 const assets={'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
@@ -20,11 +24,24 @@ http.createServer(async(req,res)=>{
  try{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
   if(req.url==='/health')return send(200,{status:'ok'});
+  if(req.method==='GET'&&req.url==='/download/windows'){let info;try{info=await stat(releaseDir+'/Railcode.exe');}catch{return send(503,{error:'Windows download is being prepared. Please try again shortly.'});}res.writeHead(200,{'Content-Type':'application/vnd.microsoft.portable-executable','Content-Disposition':'attachment; filename="Railcode.exe"','Content-Length':info.size,'Cache-Control':'no-cache'});return createReadStream(releaseDir+'/Railcode.exe').pipe(res);}
   if(req.method==='GET'&&assets[req.url]){const [file,type]=assets[req.url];res.writeHead(200,{'Content-Type':type});return res.end(await readFile(new URL(file,import.meta.url)));}
   const url=new URL(req.url,'http://localhost');
   res.setHeader('Cache-Control','no-store');
   const token=Buffer.from(req.headers.authorization||'');const expected=Buffer.from('Bearer '+key);
   const admin=token.length===expected.length&&timingSafeEqual(token,expected);
+  if(req.method==='PUT'&&url.pathname==='/api/admin/desktop-release'){
+   if(!admin)return send(403,{error:'Administrator access required'});
+   const hash=String(req.headers['x-content-sha256']||'');if(!/^[0-9a-f]{64}$/.test(hash))return send(400,{error:'SHA-256 required'});if(uploading)return send(409,{error:'Upload already running'});
+   uploading=true;const file=releaseDir+'/'+randomUUID()+'.tmp';
+   try{await mkdir(releaseDir,{recursive:true});let size=0;const sha=createHash('sha256');await pipeline(req,new Transform({transform(chunk,encoding,done){size+=chunk.length;if(size>256*1024*1024)return done(Error('Release exceeds 256 MB'));sha.update(chunk);done(null,chunk);}}),createWriteStream(file,{flags:'wx'}));if(sha.digest('hex')!==hash)return send(400,{error:'Checksum mismatch'});await rename(file,releaseDir+'/Railcode.exe');return send(200,{ok:true,size,sha256:hash});}finally{uploading=false;await rm(file,{force:true});}
+  }
+  if(req.method==='POST'&&url.pathname==='/api/admin/remove-model'){
+   if(!admin)return send(403,{error:'Administrator access required'});const input=await json(req,1000);
+   if(!validModel(input.model)||input.model===process.env.MODEL||approved.some(a=>a.name===input.model))return send(400,{error:'Unpublish this model before removing it; the preload model cannot be removed.'});
+   if(models.status()?.state==='running')return send(409,{error:'Wait for the model download to finish'});
+   const r=await fetch(upstream+'/api/delete',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:input.model})});return send(r.status,r.ok?{ok:true}:{error:'Model removal failed'});
+  }
   const bearer=(req.headers.authorization||'').replace(/^Bearer /,'');
   const cookie=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('railcode_session='))?.slice(17);
   const session=bearer||cookie||'';
@@ -39,7 +56,7 @@ http.createServer(async(req,res)=>{
    if(authActive>=4||!await db.limit('auth:'+digest(ip),20,900))return send(429,{error:'Too many attempts. Try again in 15 minutes.'});
    const input=await json(req,4000);const email=String(input.email||'').trim().toLowerCase(),password=input.password;
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||typeof password!=='string'||password.length<12||password.length>128)return send(400,{error:'Use a valid email and a password of 12–128 characters.'});
-   authActive++;
+   if(authActive>=4)return send(429,{error:'Sign-in is busy. Please try again shortly.'});authActive++;
    try{let user;try{user=url.pathname.endsWith('/register')?await db.register(email,password):await db.login(email,password);}catch(e){if(e.code==='23505')return send(409,{error:'Unable to create this account. Try signing in.'});throw e;}
     if(!user)return send(401,{error:'Email or password is incorrect.'});const token=await db.session(user);
     res.setHeader('Set-Cookie','railcode_session='+token+'; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000');
@@ -80,12 +97,14 @@ http.createServer(async(req,res)=>{
   if(active>=2)return send(429,{error:'Model is busy; try again shortly'});
   const input=await json(req);if(!Array.isArray(input.messages)||input.messages.length>500)return send(400,{error:'messages required (maximum 500)'});
   if(!admin&&!approved.some(a=>a.name===input.model))return send(403,{error:'This model is not available for public use'});
-  if(user){if(userActive.has(user.id))return send(429,{error:'A response is already running for your account.'});if(!await db.limit('chat:'+user.id,Number(process.env.DAILY_MESSAGE_LIMIT||200),86400))return send(429,{error:'Daily fair-use limit reached. Please return tomorrow.'});userActive.add(user.id);}
+  if(user){if(userActive.has(user.id))return send(429,{error:'A response is already running for your account.'});if(!await db.limit('chat:'+user.id,Number(process.env.DAILY_MESSAGE_LIMIT||200),86400))return send(429,{error:'Daily fair-use limit reached. Please return tomorrow.'});}
+  if(active>=2||user&&userActive.has(user.id))return send(429,{error:'A response is already running. Please try again shortly.'});
+  if(user)userActive.add(user.id);
   active++;
   try{
   if(typeof input.model==='string'&&input.model.includes('::')){const [backend,model]=input.model.split('::');const controller=new AbortController();res.on('close',()=>controller.abort());return send(200,await remote(backend,'/api/chat',{...input,model},AbortSignal.any([controller.signal,AbortSignal.timeout(600000)])));}
   if(!validModel(input.model))return send(400,{error:'Invalid model name'});
-  const installed=await models.installed();if(!installed.models.some(m=>m.name===input.model||m.name===input.model+':latest'))return send(400,{error:'Install this model in Models first'});
+  const installed=await models.installed();if(!installed.models.some(m=>m.name===input.model||m.name===input.model+':latest'))return send(400,{error:'This model is not ready yet. Please choose another model.'});
   const controller=new AbortController();res.on('close',()=>controller.abort());
    const r=await fetch(upstream+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:input.model,messages:input.messages,tools:input.tools||[],stream:false,think:false,keep_alive:'5m',options:{num_ctx:8192,num_predict:4096}}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(600000)])});res.writeHead(r.status,{'Content-Type':'application/json'});res.end(await r.text());
   }finally{active--;if(user)userActive.delete(user.id);}
