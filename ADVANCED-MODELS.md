@@ -41,4 +41,6 @@ Project: ThunderLink AI Advanced Models (`46e66960-efac-4ae9-8ec8-68f5bfa5a5f9`)
 
 Each service deploys this repository's root Dockerfile. `MODEL` selects the pinned Hugging Face download; `ACCESS_KEY` authenticates the worker. The main application's `MODEL_BACKENDS` maps public prefixes to worker HTTPS domains, `MODEL_BACKEND_KEYS` supplies their private credentials, and `PUBLIC_MODELS` lists the approved installed model IDs and purpose labels. Preserve existing entries when extending these maps. Credentials belong only in Railway variables.
 
+Firestorm requires `OLLAMA_GO_TEMPLATE=false` so Ollama renders OpenCoder's embedded Hugging Face chat template. The automatically selected Go template produced repeated code fences; the native template passed completed-answer and short Python-function streaming checks. Preserve this variable when recreating the worker.
+
 Before enabling a worker, verify a completed answer, streamed responses through the main application, and rejection of unauthenticated worker requests. Check Railway memory and persistent disk metrics after loading the model. A successful health check alone does not mean the weights have finished downloading.
