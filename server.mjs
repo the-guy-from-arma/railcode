@@ -1,3 +1,4 @@
+import {validateProfile,personalize} from './profile.mjs';
 import {agentService} from './agent-service.mjs';
 import {identityMessages,IDENTITY_MARKER} from './identity.mjs';
 import {guestGateway} from './guest.mjs';
@@ -35,6 +36,7 @@ const threads=await cpuThreads();const capacity=Number(process.env.MAX_CONCURREN
 const guest=guestGateway({db,key,approved,backends,backendKeys,runs,capacity,lockedModels,hash:digest});
 const agents=agentService({db,approved,lockedModels,infer:async(model,{messages,tools,signal},owner)=>{
  if(runs.size>=capacity)throw Error('Inference capacity reached');
+ if(!await db.consumeChat(owner,await db.roleLimit(owner)))throw Error('Daily request limit reached');
  const run=runs.start(owner.id,model,'agent:'+owner.id),meter=usageMeter(),started=Date.now();let requestId;signal=AbortSignal.any([signal,run.controller.signal]);try{
   requestId=await db.beginRequest(owner,{model,messages});
   let result;
@@ -46,7 +48,7 @@ const agents=agentService({db,approved,lockedModels,infer:async(model,{messages,
 const releaseDir=process.env.RELEASE_DIR||'/data/releases';let uploading=false;
 async function json(req,max=2000000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw Object.assign(Error('Request too large'),{status:413});}try{return JSON.parse(body);}catch{throw Object.assign(Error('Invalid JSON'),{status:400});}}
 async function remote(backend,route,body,signal){if(!Object.hasOwn(backends,backend))throw Error('Unknown model server');const r=await fetch(backends[backend]+route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+(backendKeys[backend]||key),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:signal||AbortSignal.timeout(15000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Model server unavailable');return v;}
-const assets={'/activity.js':['ui/activity.js','text/javascript'],'/activity.css':['ui/activity.css','text/css'],'/voice.js':['ui/voice.js','text/javascript'],'/voice.css':['ui/voice.css','text/css'],'/audio-capture.js':['ui/audio-capture.js','text/javascript'],'/development.js':['ui/development.js','text/javascript'],'/composer.css':['ui/composer.css','text/css'],'/composer.js':['ui/composer.js','text/javascript'],'/mobile.css':['ui/mobile.css','text/css'],'/mobile.js':['ui/mobile.js','text/javascript'],'/pwa.js':['ui/pwa.js','text/javascript'],'/sw.js':['ui/sw.js','text/javascript'],'/manifest.webmanifest':['ui/manifest.webmanifest','application/manifest+json'],'/offline.html':['ui/offline.html','text/html'],'/icon-192.png':['ui/icon-192.png','image/png'],'/icon-512.png':['ui/icon-512.png','image/png'],'/dashboard.js':['ui/dashboard.js','text/javascript'],'/usage.js':['ui/usage.js','text/javascript'],'/admin':['ui/admin.html','text/html'],'/admin.js':['ui/admin.js','text/javascript'],'/admin.css':['ui/admin.css','text/css'],'/account-reset.js':['ui/account-reset.js','text/javascript'],'/tb-emblem.svg':['ui/tb-emblem.svg','image/svg+xml'],'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/stream.js':['ui/stream.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
+const assets={'/settings':['ui/index.html','text/html'],'/settings.js':['ui/settings.js','text/javascript'],'/settings.css':['ui/settings.css','text/css'],'/activity.js':['ui/activity.js','text/javascript'],'/activity.css':['ui/activity.css','text/css'],'/voice.js':['ui/voice.js','text/javascript'],'/voice.css':['ui/voice.css','text/css'],'/audio-capture.js':['ui/audio-capture.js','text/javascript'],'/development.js':['ui/development.js','text/javascript'],'/composer.css':['ui/composer.css','text/css'],'/composer.js':['ui/composer.js','text/javascript'],'/mobile.css':['ui/mobile.css','text/css'],'/mobile.js':['ui/mobile.js','text/javascript'],'/pwa.js':['ui/pwa.js','text/javascript'],'/sw.js':['ui/sw.js','text/javascript'],'/manifest.webmanifest':['ui/manifest.webmanifest','application/manifest+json'],'/offline.html':['ui/offline.html','text/html'],'/icon-192.png':['ui/icon-192.png','image/png'],'/icon-512.png':['ui/icon-512.png','image/png'],'/dashboard.js':['ui/dashboard.js','text/javascript'],'/usage.js':['ui/usage.js','text/javascript'],'/admin':['ui/admin.html','text/html'],'/admin.js':['ui/admin.js','text/javascript'],'/admin.css':['ui/admin.css','text/css'],'/account-reset.js':['ui/account-reset.js','text/javascript'],'/tb-emblem.svg':['ui/tb-emblem.svg','image/svg+xml'],'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/stream.js':['ui/stream.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
 
 http.createServer(async(req,res)=>{
  const send=(code,v)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(v));};
@@ -55,7 +57,7 @@ http.createServer(async(req,res)=>{
   if(req.url==='/health')return send(200,{status:'ok'});
   if(req.method==='GET'&&['/agents','/agents.js','/agents.css'].includes(req.url)){const ext=req.url==='/agents'?'.html':req.url.slice(7);res.writeHead(200,{'Content-Type':ext==='.js'?'text/javascript':ext==='.css'?'text/css':'text/html','Cache-Control':'no-cache'});return res.end(await readFile(new URL('ui/agents'+ext,import.meta.url)));}
   if(req.url==='/download/windows')return send(404,{error:'Not found'});
-  if(req.method==='GET'&&assets[req.url]){const [file,type]=assets[req.url];res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-cache'});const content=await readFile(new URL(file,import.meta.url));return res.end(req.url==='/'?content.toString().replace('data-build-number>0.0.0003','data-build-number>'+buildVersion):content);}
+  if(req.method==='GET'&&assets[req.url]){const [file,type]=assets[req.url];res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-cache'});const content=await readFile(new URL(file,import.meta.url));return res.end(['/','/settings'].includes(req.url)?content.toString().replace('data-build-number>0.0.0003','data-build-number>'+buildVersion):content);}
   const url=new URL(req.url,'http://localhost');
   res.setHeader('Cache-Control','no-store');
   const token=Buffer.from(req.headers.authorization||'');const expected=Buffer.from('Bearer '+key);
@@ -103,6 +105,12 @@ http.createServer(async(req,res)=>{
   const user=admin?null:await db?.user(session);
   if(!admin&&!user&&url.pathname.startsWith('/api/guest'))return await guest({req,res,url,send,json});
   if(!admin&&!user)return send(401,{error:'Sign in to your free ThunderLink AI account.'});
+  if(url.pathname==='/api/profile'){
+   if(!user)return send(403,{error:'A user account is required'});
+   if(req.method==='GET')return send(200,{profile:await db.profile(user),email:user.email,connections:agents.connections()});
+   if(req.method==='PUT'){const profile=validateProfile(await json(req,12000));if(profile.connections.some(id=>!agents.connections().some(c=>c.id===id)))return send(400,{error:'This connection is not available.'});return send(200,{profile:await db.saveProfile(user,profile)});}
+   return send(405,{error:'Method not allowed'});
+  }
   if(url.pathname.startsWith('/api/agents'))return await agents({req,url,user,send,json});
   if(url.pathname.startsWith('/api/voice/'))return await voice({req,res,url,user,send});
   if(url.pathname.startsWith('/api/admin/'))return await adminRoute({req,url,send,json,db,user,internal:admin,approved,cancel,monitor,runtime:()=>({active:runs.size,capacity,uptime:Math.floor(process.uptime())})});
@@ -138,8 +146,9 @@ http.createServer(async(req,res)=>{
   if(req.method==='POST'&&url.pathname==='/api/chat/stop'){if(!user)return send(403,{error:'A user account is required'});const input=await json(req,1000);if(input.conversationId){if(typeof input.conversationId!=='string'||! /^[0-9a-f-]{36}$/.test(input.conversationId)||!await db.get(user,input.conversationId))return send(404,{error:'Conversation not found'});runs.cancel({scope:user.id+':'+input.conversationId});}else cancel({user:user.id});return send(200,{ok:true});}
   if(req.method!=='POST'||req.url!=='/api/chat')return send(404,{error:'Not found'});
   const input=await json(req);if(!Array.isArray(input.messages)||input.messages.length>500||input.messages.some(m=>!m||typeof m.content!=='string'))return send(400,{error:'messages required (maximum 500)'});
-  if(!admin){input.tools=[];input.messages=identityMessages(input.messages.filter(m=>['user','assistant'].includes(m.role)).map(({role,content})=>({role,content})),{label:approved.find(m=>m.name===input.model)?.label});}
+  if(!admin){input.tools=[];input.messages=identityMessages(input.messages.filter(m=>['user','assistant'].includes(m.role)).map(({role,content})=>({role,content})),{label:approved.find(m=>m.name===input.model)?.label,inputMode:input.inputMode==='voice'?'voice':'text'});}
   else if(!input.messages[0]?.content?.startsWith(IDENTITY_MARKER))input.messages=identityMessages(input.messages);
+  if(user)input.messages=personalize(input.messages,await db.profile(user));
   if(!admin&&!approved.some(a=>a.name===input.model))return send(403,{error:'This model is not available for public use'});
   if(!admin&&!roleCanUse(user,input.model,await db.modelAccess()))return send(403,{error:'This model is not available for your account role.'});
   if(!admin&&(await lockedModels()).has(input.model))return send(403,{error:'This model is temporarily locked. Please choose another model.'});

@@ -7,6 +7,7 @@ export async function agentStore(pool){
  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
  CREATE UNIQUE INDEX IF NOT EXISTS agent_one_active_per_user ON agent_tasks(user_id) WHERE state IN ('queued','running');`);
  return {
+  async agentPending(){return Number((await pool.query("SELECT count(*) AS count FROM agent_tasks WHERE state IN ('queued','running')")).rows[0].count);},
   async agentCreate(user,input){const id=randomUUID();await pool.query('INSERT INTO agent_tasks(id,user_id,model,prompt,connections) VALUES($1,$2,$3,$4,$5)',[id,user.id,input.model,input.prompt,JSON.stringify(input.connections)]);return {id,state:'queued'};},
   async agentList(user){return(await pool.query('SELECT id,model,prompt,state,events,answer,created_at FROM agent_tasks WHERE user_id=$1 ORDER BY created_at DESC LIMIT 20',[user.id])).rows;},
   async agentCancel(user,id){return(await pool.query("UPDATE agent_tasks SET state='cancelled',updated_at=now() WHERE id=$1 AND user_id=$2 AND state IN ('queued','running') RETURNING id",[id,user.id])).rowCount>0;},

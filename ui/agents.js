@@ -6,7 +6,7 @@
   if(busy)return;busy=true;
   try{
    const data=await api('/api/agents');$('workspace').hidden=false;
-   $('status').textContent=data.configurationError?'Connection configuration needs attention.':!data.connections.length?'No MCP connections configured yet. Add approved connections in Railway to enable the pilot.':!data.models.length?'Choose a tested model in Railway AGENT_MODELS to enable tasks.':'Connections configured · read-only pilot';
+   $('status').textContent=data.configurationError?'Connection configuration needs attention.':!data.connections.length?'Enable a connection in Settings → Connections, save, then return here.':!data.models.length?'Choose a tested model in Railway AGENT_MODELS to enable tasks.':'Connections configured · read-only pilot';
    if(!initialized){
     for(const c of data.connections){const label=el('label','', 'connection'),check=document.createElement('input');check.type='checkbox';check.value=c.id;label.append(check,document.createTextNode(c.label),el('p',c.tools.join(' · ')||'No tools approved','hint'));$('connections').append(label);}
     for(const m of data.models){const option=el('option',m.label);option.value=m.name;$('model').append(option);}initialized=true;

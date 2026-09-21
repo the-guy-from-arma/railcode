@@ -1,3 +1,4 @@
+import {defaultProfile} from './profile.mjs';
 import {agentStore} from './agent-store.mjs';
 import {operationsStore} from './operations-store.mjs';
 import pg from 'pg';
@@ -22,6 +23,7 @@ export async function accounts(connectionString){
  if(process.env.ADMIN_PASSWORD)await management.configureAdminPassword((process.env.ADMIN_LOGIN_EMAIL||'').trim().toLowerCase(),process.env.ADMIN_PASSWORD,new Set((process.env.ADMIN_USER_IDS||'').split(',').map(s=>s.trim()).filter(Boolean)),verifyPassword);
  const operations=await operationsStore(pool);
  const agents=await agentStore(pool);
+ await pool.query("CREATE TABLE IF NOT EXISTS user_profiles(user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,settings JSONB NOT NULL DEFAULT '{}')");
  const opsCleanup=setInterval(()=>operations.cleanupOperations().catch(()=>{}),3600000);opsCleanup.unref();
  return {
   async buildVersion(revision){
@@ -38,6 +40,8 @@ export async function accounts(connectionString){
    }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   },
   ...agents,
+  async profile(user){return {...defaultProfile(),...(await pool.query('SELECT settings FROM user_profiles WHERE user_id=$1',[user.id])).rows[0]?.settings};},
+  async saveProfile(user,settings){await pool.query('INSERT INTO user_profiles(user_id,settings) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET settings=excluded.settings',[user.id,JSON.stringify(settings)]);return settings;},
   ...operations,
   ...management,
   async limit(key,max,seconds){const {rows}=await pool.query(`INSERT INTO rate_limits(key,count,expires_at) VALUES($1,1,now()+$2*interval '1 second') ON CONFLICT(key) DO UPDATE SET count=CASE WHEN rate_limits.expires_at<now() THEN 1 ELSE rate_limits.count+1 END,expires_at=CASE WHEN rate_limits.expires_at<now() THEN excluded.expires_at ELSE rate_limits.expires_at END RETURNING count`,[key,seconds]);return rows[0].count<=max;},
