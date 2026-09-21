@@ -25,6 +25,7 @@ export function catalogModel(entry) {
   const capabilities = explicit ? entry.capabilities.filter(c => categories.has(c)) : rules.filter(([,r]) => r.test(purpose)).map(([c]) => c);
   if (!explicit && /general|assistance|everyday|simple|quick|short/i.test(purpose)) capabilities.push('everyday','conversation');
   if (!explicit && /logical|analysis|explanations|learning|instructions|reasoning/i.test(purpose)) capabilities.push('reasoning');
+  if (!explicit && /visual|vision|image/i.test(purpose)) capabilities.push('vision');
   const speed = ['fast','balanced','deep'].includes(entry.speed) ? entry.speed : /short|quick|simple/i.test(purpose) ? 'fast' : 'balanced';
   return {name:entry.name,label:entry.label || 'ThunderLink model',capabilities:[...new Set(capabilities)],speed,
     priority:Number.isFinite(entry.priority) ? Math.max(-10,Math.min(10,entry.priority)) : 0,

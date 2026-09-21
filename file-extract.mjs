@@ -31,6 +31,7 @@ export async function extractFile(kind,bytes,{python=process.env.FILE_PYTHON||'p
   let output='',failed=false;const finish=error=>{if(failed)return;failed=true;clearTimeout(timer);child.kill('SIGKILL');reject(error);};
   const timer=setTimeout(()=>finish(fileError('File processing took too long. Try a smaller file.',422)),timeout);
   child.on('error',()=>finish(fileError('File processing is temporarily unavailable.',503)));
+  child.stdout.setEncoding('utf8');
   child.stdout.on('data',chunk=>{output+=chunk;if(output.length>2500000)finish(fileError('Extracted file exceeds the processing limit.',413));});
   child.stderr.resume();child.stdin.on('error',()=>{});
   child.on('close',code=>{clearTimeout(timer);if(failed)return;if(code!==0)return reject(fileError('Unable to read this file. It may be damaged, encrypted, scanned-only, or exceed processing limits.',422));try{const result=JSON.parse(output);if(typeof result.text!=='string'||result.text.length>500000)throw Error();resolve(result);}catch{reject(fileError('File processing failed.',422));}});

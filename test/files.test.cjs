@@ -18,6 +18,9 @@ test('retrieval bounds file context and prefers relevant chunks, never changes m
  assert.equal(retrieveChunks(many,'sapphire',1800)[0].id,'4');
 });
 test('file context checks ownership, conversation scope, IDs and image count',async()=>{
+ const {rankModels}=await import('../auto-router.mjs');
+ const catalog=[{name:'general',label:'General (Advanced assistance)',vision:true},{name:'image',label:'Image (Visual understanding)',vision:true}];
+ assert.equal(rankModels(catalog,{category:'vision',installed:new Set(['general','image']),locks:new Set(),permitted:()=>true})[0].name,'image');
  const {conversationContext}=await import('../files.mjs');const id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';let seen;
  const db={get:async(u,c)=>c===id?{}:null,fileContext:async(u,c,ids)=>{seen={u,c,ids};return [{id:ids[0],name:'test.txt',chunks:[{ordinal:1,text:'hello'}]}];}};
  const input={fileIds:[id],conversationId:id,messages:[{role:'user',content:'hello'}]};
