@@ -1,0 +1,86 @@
+/* Shared phone navigation; desktop layouts retain their persistent sidebar. */
+.drawer-toggle,.drawer-close,.drawer-backdrop{display:none}
+body{height:100dvh}
+body>aside{flex-shrink:0;min-height:0}
+body>main{min-height:0}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid #bfd6a4;outline-offset:3px}
+.install-app{font-size:12px;color:#b9c8ae;flex-shrink:0}
+@media(max-width:900px){
+ html{overscroll-behavior:none}
+ body{height:var(--app-height,100dvh);overscroll-behavior:none}
+ body:has(>.workspace){height:auto;min-height:100dvh}
+ .drawer-toggle,.drawer-close{display:grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0;font-size:22px;background:transparent;border:0;color:inherit;flex-shrink:0}
+ .drawer-close{position:absolute;right:10px;top:max(12px,env(safe-area-inset-top));font-size:20px;z-index:1}
+ #navigation-drawer{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);height:var(--app-height,100dvh);padding:max(22px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom));z-index:30;transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility .22s;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;box-shadow:12px 0 40px #0004}
+ .drawer-open #navigation-drawer{transform:translateX(0);visibility:visible}
+ .drawer-open{overflow:hidden}
+ .drawer-backdrop:not([hidden]){display:block;position:fixed;inset:0;border:0;border-radius:0;background:#0009;backdrop-filter:blur(3px);z-index:29;padding:0}
+ #navigation-drawer .brand{font-size:18px;gap:10px;padding:0 34px 18px 0;margin:0;min-height:56px}
+ #navigation-drawer .brand-emblem{width:36px;height:36px}
+ #navigation-drawer nav{min-height:80px;flex:1;overflow-y:auto}
+ #navigation-drawer nav button{min-height:44px}
+ #navigation-drawer .caption{margin-top:16px}
+ #navigation-drawer .aside-bottom{padding-top:10px;flex-shrink:0}
+ #navigation-drawer .aside-bottom button{margin-top:4px;min-height:44px}
+ #navigation-drawer .usage-card button{padding:12px}
+ #navigation-drawer .usage-card-top b{display:block}
+ #navigation-drawer .usage-card #usage-remaining{font-size:11px}
+ body>main{width:100%;height:100%;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+ body>main>header{height:calc(60px + env(safe-area-inset-top));min-height:60px;flex-shrink:0;padding:env(safe-area-inset-top) 12px 0;gap:10px}
+ #title{flex:1;font-size:14px}
+ body>main>header>div{flex-shrink:0}
+ #messages{min-height:0;padding:20px 18px;overscroll-behavior:contain;scroll-padding-bottom:16px}
+ .welcome{padding-top:clamp(8px,5dvh,48px)}
+ .welcome h1{font-size:clamp(26px,7vw,32px);line-height:1.2;letter-spacing:-1px;margin-bottom:12px}
+ .welcome p{font-size:14px;max-width:290px;margin:0 auto;line-height:1.7}
+ .welcome-emblem{width:68px;height:68px}
+ .welcome .mark{margin-bottom:24px}
+ .suggestions{display:none}
+ .compose-wrap{width:calc(100% - 24px);flex-shrink:0;margin:0 auto;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ #status{font-size:11px;line-height:1.5;min-height:22px;padding:0 5px 5px;overflow-wrap:anywhere}
+ #composer{padding:12px;border-radius:20px}
+ textarea{font-size:16px;min-height:48px;max-height:130px;resize:none;line-height:1.5}
+ .compose-bottom{gap:8px}
+ :root #chat-model{font-size:16px;max-width:calc(100% - 56px);width:auto;min-width:0;flex:1;min-height:44px;padding:8px;text-overflow:ellipsis}
+ #review-note{display:none}
+ #send{width:44px;height:44px;min-width:44px;font-size:25px}
+ #stop{min-height:44px;padding:8px;flex-shrink:0}
+ .footnote{font-size:10px;line-height:1.4;margin:8px auto 0;max-width:390px}
+ .message.user{margin-left:6%;padding:12px 16px}
+ dialog,#auth,#usage-dialog{width:calc(100vw - 24px);max-width:540px;padding:22px;max-height:calc(var(--app-height,100dvh) - 32px);overflow:auto;overscroll-behavior:contain}
+ dialog input,dialog select{font-size:16px}
+ dialog button{min-height:44px}
+ dialog .actions{flex-wrap:wrap}
+ #signup-welcome[open]{max-height:calc(var(--app-height,100dvh) - 32px)}
+ .usage-heading{gap:12px}.usage-heading h2{font-size:21px}.usage-total strong{font-size:38px}
+ .keyboard-open .footnote{display:none}
+ .keyboard-open .compose-wrap{padding-bottom:8px}
+ .keyboard-open textarea{max-height:90px}
+ /* Administration uses the same slide-out drawer. */
+ .workspace{margin-left:0;min-width:0;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+ .sidebar nav{display:flex;flex-direction:column;gap:5px;overflow-x:hidden}
+ .sidebar nav button{white-space:normal;font-size:13px;padding:12px;flex-shrink:0}
+ .sidebar nav button span,.sidebar .nav-label,.sidebar .sidebar-bottom{display:block}
+ .sidebar .sidebar-bottom{margin-top:auto;padding-top:20px}
+ .topbar{position:sticky;top:0;height:calc(60px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;gap:8px}
+ .topbar>div:first-of-type{flex:1;min-width:0}
+ .top-actions{gap:4px}.top-actions button{min-height:44px;min-width:44px;padding:8px}
+ .live-indicator{margin-right:2px;font-size:9px;gap:4px}
+ .workspace main{padding:24px 14px;min-width:0}
+ .workspace input,.workspace select{font-size:16px}
+ .workspace button{min-height:44px}
+ .workspace .panel{min-width:0;padding:16px}
+ .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stat{padding:16px 12px;min-height:142px;overflow-wrap:anywhere}.stat strong{font-size:28px}
+ .models,.service-grid,.role-grid{grid-template-columns:minmax(0,1fr)}
+ .overview-grid{grid-template-columns:minmax(0,1fr)}
+ .search-form{min-width:0}.search-form input{min-width:0}
+ .feed-row{grid-template-columns:minmax(0,1fr)}.feed-row .feed-meta{text-align:left}
+ .role-form{display:grid;grid-template-columns:1fr;width:100%}
+ .table-wrap{max-width:100%;overscroll-behavior-x:contain}
+ .pagination{gap:8px;justify-content:space-between}
+ .dashboard-footer{padding-bottom:max(20px,env(safe-area-inset-bottom));flex-wrap:wrap}
+}
+@media(max-width:360px){.live-indicator{display:none}.usage-total{flex-wrap:wrap}.usage-breakdown{gap:8px}}
+@media(prefers-reduced-motion:reduce){#navigation-drawer{transition:none}}
