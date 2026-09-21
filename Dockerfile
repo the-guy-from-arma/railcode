@@ -5,10 +5,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 COPY --from=ollama /bin/ollama /usr/local/bin/ollama
 COPY --from=ollama /usr/lib/ollama /usr/local/lib/ollama
 WORKDIR /app
-COPY server.mjs models.mjs ./
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts
+COPY server.mjs models.mjs accounts.mjs ./
 COPY ui ./ui
 COPY deploy/start.sh /app/start.sh
 COPY deploy/hf-import.py /app/deploy/hf-import.py
+COPY deploy/preload.mjs /app/deploy/preload.mjs
 RUN chmod +x /app/start.sh
 ENV OLLAMA_HOST=127.0.0.1:11434 OLLAMA_MODELS=/data/models MODEL=qwen3:4b OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 HF_HOME=/data/huggingface PATH=/opt/huggingface/bin:$PATH
 EXPOSE 8080

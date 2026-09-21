@@ -2,11 +2,16 @@ import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {timingSafeEqual} from 'node:crypto';
 import {modelManager,validModel} from './models.mjs';
+import {accounts,digest} from './accounts.mjs';
 const key=process.env.ACCESS_KEY;
 if(!key||key.length<24)throw Error('ACCESS_KEY must be at least 24 characters');
 const upstream=process.env.OLLAMA_URL||'http://127.0.0.1:11434';
 const models=modelManager(upstream);
 const backends=JSON.parse(process.env.MODEL_BACKENDS||'{}');
+const db=process.env.DATABASE_URL?await accounts(process.env.DATABASE_URL):null;
+const approved=JSON.parse(process.env.PUBLIC_MODELS||'[]');
+const userActive=new Set();let authActive=0;
+async function json(req,max=2000000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw Object.assign(Error('Request too large'),{status:413});}try{return JSON.parse(body);}catch{throw Object.assign(Error('Invalid JSON'),{status:400});}}
 async function remote(backend,route,body,signal){if(!Object.hasOwn(backends,backend))throw Error('Unknown model server');const r=await fetch(backends[backend]+route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:signal||AbortSignal.timeout(15000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Model server unavailable');return v;}
 const assets={'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
 let active=0;
@@ -16,13 +21,49 @@ http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
   if(req.url==='/health')return send(200,{status:'ok'});
   if(req.method==='GET'&&assets[req.url]){const [file,type]=assets[req.url];res.writeHead(200,{'Content-Type':type});return res.end(await readFile(new URL(file,import.meta.url)));}
-  const token=Buffer.from(req.headers.authorization||'');const expected=Buffer.from('Bearer '+key);
-  if(token.length!==expected.length||!timingSafeEqual(token,expected))return send(401,{error:'Unauthorized'});
   const url=new URL(req.url,'http://localhost');
+  res.setHeader('Cache-Control','no-store');
+  const token=Buffer.from(req.headers.authorization||'');const expected=Buffer.from('Bearer '+key);
+  const admin=token.length===expected.length&&timingSafeEqual(token,expected);
+  const bearer=(req.headers.authorization||'').replace(/^Bearer /,'');
+  const cookie=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('railcode_session='))?.slice(17);
+  const session=bearer||cookie||'';
+  const origin=process.env.PUBLIC_ORIGIN||'https://railcode-production.up.railway.app';
+  if(!['GET','HEAD'].includes(req.method)&&req.headers.origin&&req.headers.origin!==origin)return send(403,{error:'Origin not allowed'});
+  if(url.pathname.startsWith('/api/auth/')){
+   if(!db)return send(503,{error:'Accounts are starting. Please try again shortly.'});
+   if(req.method==='GET'&&url.pathname==='/api/auth/me')return send(200,{user:await db.user(session)});
+   if(req.method==='POST'&&url.pathname==='/api/auth/logout'){await db.logout(session);res.setHeader('Set-Cookie','railcode_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0');return send(200,{ok:true});}
+   if(req.method!=='POST'||!['/api/auth/register','/api/auth/login'].includes(url.pathname))return send(404,{error:'Not found'});
+   const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress).split(',').at(-1).trim();
+   if(authActive>=4||!await db.limit('auth:'+digest(ip),20,900))return send(429,{error:'Too many attempts. Try again in 15 minutes.'});
+   const input=await json(req,4000);const email=String(input.email||'').trim().toLowerCase(),password=input.password;
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||typeof password!=='string'||password.length<12||password.length>128)return send(400,{error:'Use a valid email and a password of 12–128 characters.'});
+   authActive++;
+   try{let user;try{user=url.pathname.endsWith('/register')?await db.register(email,password):await db.login(email,password);}catch(e){if(e.code==='23505')return send(409,{error:'Unable to create this account. Try signing in.'});throw e;}
+    if(!user)return send(401,{error:'Email or password is incorrect.'});const token=await db.session(user);
+    res.setHeader('Set-Cookie','railcode_session='+token+'; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000');
+    return send(200,{user,...(req.headers['x-railcode-client']==='desktop'?{token}:{})});
+   }finally{authActive--;}
+  }
+  const user=admin?null:await db?.user(session);
+  if(!admin&&!user)return send(401,{error:'Sign in to your free Railcode account.'});
+  if(url.pathname.startsWith('/api/conversations')){
+   if(!user)return send(403,{error:'A user account is required'});
+   const id=url.pathname.split('/')[3];if(id&&!/^[0-9a-f-]{36}$/.test(id))return send(400,{error:'Invalid conversation'});
+   if(req.method==='GET'){if(!id)return send(200,{conversations:await db.list(user)});const conversation=await db.get(user,id);return send(conversation?200:404,conversation||{error:'Conversation not found'});}
+   if(req.method==='DELETE'&&id)return send(await db.remove(user,id)?200:404,{ok:true});
+   if(!['POST','PUT'].includes(req.method))return send(405,{error:'Method not allowed'});
+   const input=await json(req);if(typeof input.title!=='string'||!input.title.trim()||input.title.length>150||typeof input.model!=='string'||input.model.length>200)return send(400,{error:'Invalid conversation'});
+   if(req.method==='POST'&&!id)return send(201,await db.create(user,input.title,input.model));
+   if(req.method==='PUT'&&id){if(!Number.isInteger(input.revision)||!Array.isArray(input.messages)||input.messages.length>500||input.messages.some(m=>!['user','assistant','tool','error'].includes(m.role)||typeof m.content!=='string'))return send(400,{error:'Invalid messages'});if(!await db.get(user,id))return send(404,{error:'Conversation not found'});const saved=await db.save(user,id,input);return send(saved?200:409,saved||{error:'This conversation changed on another device. Reload it before continuing.'});}
+   return send(404,{error:'Not found'});
+  }
+  if(['/api/install','/api/catalog','/api/backends','/api/download'].includes(url.pathname)&&!admin)return send(403,{error:'Administrator access required'});
   if(req.method==='GET'&&url.pathname==='/api/backends')return send(200,{backends:['local',...Object.keys(backends)]});
   if(req.method==='GET'&&url.pathname==='/api/models'){
    const local=await models.installed();const all=[...local.models.map(m=>({...m,backend:'local'}))],unavailable=[];
-   await Promise.all(Object.keys(backends).map(async b=>{try{const v=await remote(b,'/api/models');all.push(...v.models.map(m=>({...m,name:b+'::'+m.name,backend:b})));}catch{unavailable.push(b);}}));return send(200,{models:all,unavailable});
+   await Promise.all(Object.keys(backends).map(async b=>{try{const v=await remote(b,'/api/models');all.push(...v.models.map(m=>({...m,name:b+'::'+m.name,backend:b})));}catch{unavailable.push(b);}}));return send(200,{models:admin?all:approved.flatMap(a=>all.some(m=>m.name===a.name)?[{name:a.name,label:a.label,tools:!!a.tools,vision:!!a.vision}]:[]),...(admin?{unavailable}:{})});
   }
   if(req.method==='GET'&&url.pathname==='/api/download')return send(200,url.searchParams.get('backend')&&url.searchParams.get('backend')!=='local'?await remote(url.searchParams.get('backend'),'/api/download'):{job:models.status()});
   if(req.method==='GET'&&url.pathname==='/api/catalog'){
@@ -37,12 +78,16 @@ http.createServer(async(req,res)=>{
   }
   if(req.method!=='POST'||req.url!=='/api/chat')return send(404,{error:'Not found'});
   if(active>=2)return send(429,{error:'Model is busy; try again shortly'});
-  let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>2000000)return send(413,{error:'Request too large'});}
-  const input=JSON.parse(body);if(!Array.isArray(input.messages))return send(400,{error:'messages required'});
+  const input=await json(req);if(!Array.isArray(input.messages)||input.messages.length>500)return send(400,{error:'messages required (maximum 500)'});
+  if(!admin&&!approved.some(a=>a.name===input.model))return send(403,{error:'This model is not available for public use'});
+  if(user){if(userActive.has(user.id))return send(429,{error:'A response is already running for your account.'});if(!await db.limit('chat:'+user.id,Number(process.env.DAILY_MESSAGE_LIMIT||200),86400))return send(429,{error:'Daily fair-use limit reached. Please return tomorrow.'});userActive.add(user.id);}
+  active++;
+  try{
   if(typeof input.model==='string'&&input.model.includes('::')){const [backend,model]=input.model.split('::');const controller=new AbortController();res.on('close',()=>controller.abort());return send(200,await remote(backend,'/api/chat',{...input,model},AbortSignal.any([controller.signal,AbortSignal.timeout(600000)])));}
   if(!validModel(input.model))return send(400,{error:'Invalid model name'});
   const installed=await models.installed();if(!installed.models.some(m=>m.name===input.model||m.name===input.model+':latest'))return send(400,{error:'Install this model in Models first'});
-  active++;const controller=new AbortController();res.on('close',()=>controller.abort());
-   try{const r=await fetch(upstream+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:input.model,messages:input.messages,tools:input.tools||[],stream:false,think:false,keep_alive:'5m',options:{num_ctx:8192}}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(600000)])});res.writeHead(r.status,{'Content-Type':'application/json'});res.end(await r.text());}finally{active--;}
- }catch(e){if(!res.headersSent)send(502,{error:e.message});else res.end();}
+  const controller=new AbortController();res.on('close',()=>controller.abort());
+   const r=await fetch(upstream+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:input.model,messages:input.messages,tools:input.tools||[],stream:false,think:false,keep_alive:'5m',options:{num_ctx:8192,num_predict:4096}}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(600000)])});res.writeHead(r.status,{'Content-Type':'application/json'});res.end(await r.text());
+  }finally{active--;if(user)userActive.delete(user.id);}
+ }catch(e){console.error('Request failed:',e.code||e.name);if(!res.headersSent)send(e.status||502,{error:e.status?e.message:'Service temporarily unavailable. Please try again.'});else res.end();}
 }).listen(Number(process.env.PORT||8080),'::');

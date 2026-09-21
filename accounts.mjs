@@ -1,0 +1,31 @@
+import pg from 'pg';
+import {randomBytes,randomUUID,scrypt as scryptCallback,timingSafeEqual,createHash} from 'node:crypto';
+import {promisify} from 'node:util';
+const scrypt=promisify(scryptCallback);
+export const digest=value=>createHash('sha256').update(value).digest('hex');
+export async function hashPassword(password){const salt=randomBytes(16).toString('hex');return salt+':'+(await scrypt(password,salt,64)).toString('hex');}
+export async function verifyPassword(password,encoded){const [salt,hash]=encoded.split(':');const actual=await scrypt(password,salt,64);return timingSafeEqual(actual,Buffer.from(hash,'hex'));}
+export async function accounts(connectionString){
+ const pool=new pg.Pool({connectionString,max:8,connectionTimeoutMillis:10000});
+ pool.on('error',e=>console.error('Database connection error:',e.code));
+ await pool.query(`CREATE TABLE IF NOT EXISTS users(id UUID PRIMARY KEY,email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+ CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires_at TIMESTAMPTZ NOT NULL);
+ CREATE TABLE IF NOT EXISTS conversations(id UUID PRIMARY KEY,user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,title TEXT NOT NULL,model TEXT NOT NULL,messages JSONB NOT NULL DEFAULT '[]',revision INT NOT NULL DEFAULT 0,updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+ CREATE INDEX IF NOT EXISTS conversations_owner ON conversations(user_id,updated_at DESC);
+ CREATE TABLE IF NOT EXISTS rate_limits(key TEXT PRIMARY KEY,count INT NOT NULL,expires_at TIMESTAMPTZ NOT NULL);`);
+ const cleanup=setInterval(()=>pool.query('DELETE FROM sessions WHERE expires_at<now(); DELETE FROM rate_limits WHERE expires_at<now()').catch(()=>{}),3600000);cleanup.unref();
+ return {
+  async limit(key,max,seconds){const {rows}=await pool.query(`INSERT INTO rate_limits(key,count,expires_at) VALUES($1,1,now()+$2*interval '1 second') ON CONFLICT(key) DO UPDATE SET count=CASE WHEN rate_limits.expires_at<now() THEN 1 ELSE rate_limits.count+1 END,expires_at=CASE WHEN rate_limits.expires_at<now() THEN excluded.expires_at ELSE rate_limits.expires_at END RETURNING count`,[key,seconds]);return rows[0].count<=max;},
+  async register(email,password){const id=randomUUID();await pool.query('INSERT INTO users(id,email,password_hash) VALUES($1,$2,$3)',[id,email,await hashPassword(password)]);return{id,email};},
+  async login(email,password){const {rows}=await pool.query('SELECT * FROM users WHERE email=$1',[email]);const row=rows[0];const fallback='00000000000000000000000000000000:'+ '00'.repeat(64);if(!await verifyPassword(password,row?.password_hash||fallback)||!row)return null;return{id:row.id,email:row.email};},
+  async session(user){const token=randomBytes(32).toString('hex');await pool.query("INSERT INTO sessions VALUES($1,$2,now()+interval '30 days')",[digest(token),user.id]);return token;},
+  async user(token){if(!token||token.length>200)return null;return(await pool.query('SELECT u.id,u.email FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()',[digest(token)])).rows[0]||null;},
+  async logout(token){await pool.query('DELETE FROM sessions WHERE token_hash=$1',[digest(token)]);},
+  async list(user){return(await pool.query('SELECT id,title,model,revision,updated_at FROM conversations WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 200',[user.id])).rows;},
+  async get(user,id){return(await pool.query('SELECT id,title,model,messages,revision,updated_at FROM conversations WHERE user_id=$1 AND id=$2',[user.id,id])).rows[0];},
+  async create(user,title,model){const id=randomUUID();return(await pool.query('INSERT INTO conversations(id,user_id,title,model) VALUES($1,$2,$3,$4) RETURNING id,title,model,messages,revision',[id,user.id,title,model])).rows[0];},
+  async save(user,id,input){return(await pool.query('UPDATE conversations SET title=$3,model=$4,messages=$5,revision=revision+1,updated_at=now() WHERE user_id=$1 AND id=$2 AND revision=$6 RETURNING revision',[user.id,id,input.title,input.model,JSON.stringify(input.messages),input.revision])).rows[0];},
+  async remove(user,id){return(await pool.query('DELETE FROM conversations WHERE user_id=$1 AND id=$2',[user.id,id])).rowCount;},
+  close:()=>{clearInterval(cleanup);return pool.end();}
+ };
+}

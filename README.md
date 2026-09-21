@@ -1,34 +1,36 @@
 # Railcode
 
-An original desktop coding agent inspired by the Codex layout. Ollama and model weights run exclusively on Railway. The Windows app keeps project files on your computer and runs tools locally. Relevant file contents, command output, and prompts are sent to your hosted model.
+A public web and Windows desktop assistant with Railway-hosted Ollama models.
+Open https://railcode-production.up.railway.app and create a free account. No access key, model download, or local Ollama installation is required.
 
-## Included
+## Accounts and conversations
 
-- Windows Electron desktop app and matching browser chat interface.
-- Project folder selection, task history, model connection settings, file listing and reading, reviewed file writes, and reviewed shell commands.
-- A multi-step Ollama tool-calling loop, cancellation between tool steps, and a 30-step limit.
-- Model manager: list installed models, install Ollama names or public Hugging Face GGUF repositories, search Hugging Face, track downloads, and select the active model.
-- A model dropdown directly in the chat composer lists every installed model. Switching takes effect on the next message.
-- Hugging Face Hub Python SDK, `hf` CLI, and Xet download support installed in the Railway container; cache persisted at `/data/huggingface`. Public GGUFs download through the SDK and import into Ollama under an `hf-` model name. Other model formats, split GGUFs, and gated repositories are not automatically supported. Import temporarily needs enough disk for both the downloaded file and Ollama's copy.
-- HTTPS gateway with bearer authentication. Ollama listens only on the container loopback interface.
-- Docker and Railway deployment configuration. Models persist on a volume mounted at `/data`.
+Email/password registration and sign-in use PostgreSQL. Passwords are salted and scrypt-hashed; opaque 30-day sessions are stored hashed in PostgreSQL. Web sessions use Secure, HttpOnly, SameSite cookies. Desktop sessions use Windows credential encryption. Conversations belong to the signed-in user and sync between clients, with optimistic version checks preventing silent overwrites. The database uses a dedicated Railway volume and private networking.
 
-## Railway
+Email verification and password recovery are not implemented yet. No emails are sent. Authentication has rate limits; chat permits one active response per account, two simultaneous responses per gateway, and a configurable daily fair-use limit (default 200 model calls). Desktop tool-loop steps count as model calls. Hosting costs are paid by the service owner.
 
-Connect this repository's `main` branch to a Railway service. Add a volume at `/data`. Set `ACCESS_KEY` to a random secret of at least 24 characters. Set `MODEL=qwen3:4b` (default); the first boot downloads the model. Generate an HTTPS domain using port 8080. The gateway is healthy while model download is in progress; inference is ready after the download completes in the logs. CPU inference may be slow. Railway resource usage is paid, even though model inference has no token-based API charge.
+## Curated models
 
-## Desktop development
+Only models listed in the server's PUBLIC_MODELS JSON appear in the public dropdown or may be used by public accounts. Each entry has name, label, tools, and vision fields. Model installation, Hugging Face search, and download status endpoints require the server-only ACCESS_KEY. The key is never shipped to public clients.
 
-Install Node.js 24, then run `npm ci` and `npm start`. Build the Windows portable executable with `npm run dist`. No local Ollama installation is required. In Settings, enter the Railway URL, access key, and installed model name. Open a project and start a task. Secrets are encrypted using Electron safeStorage on Windows. Chats are stored locally in the application's user-data directory.
+The main gateway routes prefixed models to private model services configured by MODEL_BACKENDS. Each new model service has its own /data volume. Ollama listens on loopback. The Hugging Face service uses the Hub Python SDK and Xet to import a public, single-file GGUF; arbitrary checkpoint formats and gated repositories are not supported.
 
-Shell commands run with your account's permissions after explicit approval; they are not sandboxed. File tools reject paths outside the selected project and protected `.git` and `.env` paths. Review all proposed edits and commands. Use version control to recover changes. Stop cancels model requests and pending approvals; an already-approved command can continue until its 60-second timeout.
+Railway Hobby currently allows ten volumes in this project, each 5 GB; 8 GB is the service RAM limit. A volume cannot be pooled across model servers to fit a larger model. CPU inference can be slow. Larger models require more memory and storage.
 
-## Current scope
+## Desktop
 
-This is an initial independent implementation, not OpenAI's app or a full feature-equivalent replacement. Computer/browser automation, MCP plugins, worktrees, scheduling, rich diff editing, automatic updates, and cross-device task sync are not yet implemented. Model capability depends on the selected Ollama model. The web interface supports chat only; local file tools require the desktop client. Access keys in the web interface are kept only in memory.
+Open the Windows portable executable and sign in to the same account. Open a project to enable file tools. Local project files remain on the computer; prompts, relevant file excerpts, and tool outputs are sent to the selected Railway model. Conversations, including text tool results, are saved in PostgreSQL.
 
-## Checks
+Desktop control is off by default. Enabling it allows the local CUA Desktop Operator CLI to inspect window titles and accessibility text. Vision models additionally receive screenshots. Each action requires review; the tool observes before acting and observes again after the action. Screenshots are temporary local artifacts and are not stored in conversation history. The packaged Python runtime operates the desktop only; it does not run models.
 
-`npm test` verifies project boundary enforcement, declined and approved writes, and command approval. The gateway can be integration-tested against a mock Ollama server without installing Ollama locally.
+The CLI/core is the unmodified AGPL-3.0 component from https://github.com/Marways7/cua_desktop_operator_cli_skill at c91c99b69116fad746d8fbe4917918dee8837cf0. Complete source, license, and upstream build/setup instructions are included in operator-source and in the packaged application's resources/operator/source. See THIRD-PARTY-NOTICES.md.
 
-Reference: https://github.com/ilysenko/codex-desktop-linux — a distribution of OpenAI's app, used only as conceptual inspiration. No upstream app payload is included.
+File writes and shell commands also require review. File tools restrict paths to the chosen project; shell commands and desktop actions run with the user's Windows permissions and are not OS-sandboxed. Stop cancels model requests and operator subprocesses and declines pending approvals; an already-approved shell command may run until its 60-second timeout. The agent loop has a 30-step limit.
+
+## Development and deployment
+
+Node 24: npm ci, npm test, npm start. Windows builds use npm run dist. Prepare operator-runtime/python with the embeddable Python 3.13 runtime and the packages in operator-source/requirements.txt; enable site and add ../source plus ../../operator-source in python313._pth. The build bundles Python and complete operator source as resources. No runtime dependency installation is needed by end users.
+
+Railway: connect main to the repository; mount /data; set ACCESS_KEY, MODEL, PORT=8080. Main also needs DATABASE_URL, PUBLIC_ORIGIN, MODEL_BACKENDS, and PUBLIC_MODELS. PostgreSQL schema initializes on startup. Only the main gateway needs a public HTTPS domain; workers and PostgreSQL stay private. A healthy gateway does not imply every model has finished downloading.
+
+This is an independent implementation inspired by https://github.com/ilysenko/codex-desktop-linux, not OpenAI's application or full feature parity. Automatic updates, rich diff editing, worktrees, scheduling, and MCP plugins are not implemented. Desktop automation requires an interactive Windows session and remains dependent on model capability.

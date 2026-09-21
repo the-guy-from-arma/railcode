@@ -1,1 +1,55 @@
-{"name":"railcode","version":"0.1.0","description":"Desktop coding agent with Railway-hosted Ollama","main":"desktop/main.cjs","scripts":{"start":"electron .","server":"node server.mjs","test":"node --test test/*.test.cjs","dist":"electron-builder --win portable"},"devDependencies":{"electron":"^44.4.3","electron-builder":"^26.0.12"},"build":{"appId":"app.railcode.desktop","productName":"Railcode","files":["desktop/**/*","ui/**/*","package.json"],"directories":{"output":"release"},"win":{"target":"portable","signAndEditExecutable":false}}}
+{
+  "name": "railcode",
+  "version": "0.2.0",
+  "description": "Desktop coding agent with Railway-hosted Ollama",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "server": "node server.mjs",
+    "test": "node --test test/*.test.cjs",
+    "dist": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^44.4.3",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "app.railcode.desktop",
+    "productName": "Railcode",
+    "files": [
+      "desktop/**/*",
+      "ui/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "portable",
+      "signAndEditExecutable": false
+    },
+    "extraResources": [
+      {
+        "from": "operator-runtime/python",
+        "to": "operator/python",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "operator-source",
+        "to": "operator/source",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "THIRD-PARTY-NOTICES.md",
+        "to": "THIRD-PARTY-NOTICES.md"
+      }
+    ]
+  },
+  "dependencies": {
+    "pg": "^8.23.0"
+  }
+}
