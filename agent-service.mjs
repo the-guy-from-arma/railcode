@@ -55,8 +55,10 @@ export function agentService({db,approved,lockedModels,infer,modelCatalog=async(
    if(!await eligible(user,input.model)||!await permitted(user,input.connections))return send(403,{error:'Enable an available connection in Settings and choose an allowed model.'});
    if(await db.agentPending()>=30)return send(429,{error:'The task queue is busy. Please try again shortly.'});
    if(!await db.limit('agent:'+user.id,20,3600))return send(429,{error:'Agent pilot limit reached. Try again later.'});
-   try{return send(202,await db.agentCreate(user,input));}catch(e){if(e.code==='23505')return send(409,{error:'You already have a queued or running agent task.'});throw e;}
+   try{return send(202,await db.agentCreate(user,input));}catch(e){if(e.code==='23505')return send(409,{error:'You already have a queued or running agent task.'});if(e.status)return send(e.status,{error:e.message});throw e;}
   }
+  const detail=url.pathname.match(/^\/api\/agents\/([0-9a-f-]{36})$/);
+  if(req.method==='GET'&&detail){const task=await db.agentGet(user,detail[1]);return task?send(200,{task}):send(404,{error:'Task not found'});}
   const cancel=url.pathname.match(/^\/api\/agents\/([0-9a-f-]{36})\/cancel$/);
   if(req.method==='POST'&&cancel){if(!await db.agentCancel(user,cancel[1]))return send(404,{error:'Active task not found'});controllers.get(cancel[1])?.abort();return send(200,{ok:true});}
   return send(404,{error:'Not found'});

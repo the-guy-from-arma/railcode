@@ -1,5 +1,7 @@
 # ThunderLink AI agent pilot
 
+Phase 4 integrates this runtime into the main chat shell through sidebar **Agent Mode** and `/agents`. See `THUNDERLINK-AGENT-MODE.md` for interface behavior and validation. Task admission now serializes the 30-task cap in a transaction; the cap is no longer a racy admission threshold.
+
 The `/agents` page supports real MCP Streamable HTTP tool discovery and bounded tool execution with Ollama. Administrators can use operator-configured tools. Signed-in members can opt into approved public read-only connections in Settings → Connections, save, and open Agent tasks. A public connection must have `public: true` and no `tokenEnv`; operator credentials are never shared with members. Tasks, results, and progress live in PostgreSQL and continue when the browser closes. The worker currently runs alongside the gateway (one task at a time per gateway process). A server interruption marks abandoned tasks interrupted after six minutes; it does not replay tools automatically.
 
 ## Railway configuration

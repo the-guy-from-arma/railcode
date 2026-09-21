@@ -8,7 +8,16 @@ export async function agentStore(pool){
  CREATE UNIQUE INDEX IF NOT EXISTS agent_one_active_per_user ON agent_tasks(user_id) WHERE state IN ('queued','running');`);
  return {
   async agentPending(){return Number((await pool.query("SELECT count(*) AS count FROM agent_tasks WHERE state IN ('queued','running')")).rows[0].count);},
-  async agentCreate(user,input){const id=randomUUID();await pool.query('INSERT INTO agent_tasks(id,user_id,model,prompt,connections) VALUES($1,$2,$3,$4,$5)',[id,user.id,input.model,input.prompt,JSON.stringify(input.connections)]);return {id,state:'queued'};},
+  async agentCreate(user,input){
+   const c=await pool.connect();try{
+    await c.query('BEGIN');await c.query('SELECT pg_advisory_xact_lock(84731005)');
+    if(!(await c.query('SELECT id FROM users WHERE id=$1 AND suspended=false FOR UPDATE',[user.id])).rowCount)throw Object.assign(Error('Please sign in again.'),{status:403});
+    if(Number((await c.query("SELECT count(*) count FROM agent_tasks WHERE state IN ('queued','running')")).rows[0].count)>=30)throw Object.assign(Error('The task queue is busy. Please try again shortly.'),{status:429});
+    const id=randomUUID();await c.query('INSERT INTO agent_tasks(id,user_id,model,prompt,connections) VALUES($1,$2,$3,$4,$5)',[id,user.id,input.model,input.prompt.trim(),JSON.stringify(input.connections)]);
+    await c.query('COMMIT');return {id,state:'queued'};
+   }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
+  },
+  async agentGet(user,id){return(await pool.query('SELECT id,model,prompt,connections,state,events,answer,created_at,updated_at FROM agent_tasks WHERE id=$1 AND user_id=$2',[id,user.id])).rows[0];},
   async agentList(user){return(await pool.query('SELECT id,model,prompt,state,events,answer,created_at FROM agent_tasks WHERE user_id=$1 ORDER BY created_at DESC LIMIT 20',[user.id])).rows;},
   async agentCancel(user,id){return(await pool.query("UPDATE agent_tasks SET state='cancelled',updated_at=now() WHERE id=$1 AND user_id=$2 AND state IN ('queued','running') RETURNING id",[id,user.id])).rowCount>0;},
   async agentClaim(){
