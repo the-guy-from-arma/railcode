@@ -21,6 +21,19 @@ export async function accounts(connectionString){
  const operations=await operationsStore(pool);
  const opsCleanup=setInterval(()=>operations.cleanupOperations().catch(()=>{}),3600000);opsCleanup.unref();
  return {
+  async buildVersion(revision){
+   if(!revision)return '0.0.0003';
+   const c=await pool.connect();
+   try{
+    await c.query('BEGIN');
+    await c.query('SELECT pg_advisory_xact_lock(84731003)');
+    await c.query('CREATE TABLE IF NOT EXISTS app_builds(revision TEXT PRIMARY KEY,number INTEGER UNIQUE NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now())');
+    const existing=(await c.query('SELECT number FROM app_builds WHERE revision=$1',[revision])).rows[0];
+    const number=existing?.number??(await c.query('INSERT INTO app_builds(revision,number) SELECT $1,COALESCE(MAX(number)+1,3) FROM app_builds RETURNING number',[revision])).rows[0].number;
+    await c.query('COMMIT');
+    return '0.0.'+String(number).padStart(4,'0');
+   }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
+  },
   ...operations,
   ...management,
   async limit(key,max,seconds){const {rows}=await pool.query(`INSERT INTO rate_limits(key,count,expires_at) VALUES($1,1,now()+$2*interval '1 second') ON CONFLICT(key) DO UPDATE SET count=CASE WHEN rate_limits.expires_at<now() THEN 1 ELSE rate_limits.count+1 END,expires_at=CASE WHEN rate_limits.expires_at<now() THEN excluded.expires_at ELSE rate_limits.expires_at END RETURNING count`,[key,seconds]);return rows[0].count<=max;},

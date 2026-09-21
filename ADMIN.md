@@ -47,3 +47,7 @@ Feeds include all project services, deployment state, CPU/memory/volume measurem
 ## Coffee comparison
 
 The bottom-left chat usage card shows measured input/output tokens, fair-use requests remaining, and a hypothetical coffee equivalent. It never charges users or purchases credits. Example rates are deliberately not presented as provider pricing or real hosting costs. Optional Railway variables: `COFFEE_INPUT_USD_PER_MILLION` (default 1), `COFFEE_OUTPUT_USD_PER_MILLION` (default 3), and `COFFEE_CUP_USD` (default 5). Values should be positive numbers. The modal and dashboard show the exact assumptions used.
+
+
+### Public build label
+The footer starts at 0.0.0003. The main server records each newly deployed Railway Git commit in PostgreSQL app_builds and increments the final number. An advisory transaction lock prevents duplicate numbers across simultaneous startups; restarts and redeploys of the same commit reuse its number. Rollbacks display the original revision's number. Pushes that never deploy do not consume a build number. Model workers and local previews without a database or Git revision use the baseline label.
