@@ -23,3 +23,10 @@
 
 #composer:focus-within{border-color:#666}#composer #prompt:focus-visible{outline:none}
 .model-picker{padding:0!important}.model-picker:focus-within{outline:none}#model-trigger{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 8px;border-radius:12px;color:#e1e1e1;max-width:100%}#model-trigger:focus-visible{outline:2px solid #bfd6a4;outline-offset:1px}#model-menu{position:fixed;z-index:60;background:#303030;border:1px solid #434343;border-radius:18px;padding:8px;box-shadow:0 12px 40px #0007;overflow:auto;overscroll-behavior:contain;color:#eee}.model-menu-title{font-size:11px;color:#aaa;margin:6px 9px 8px}#model-options{display:grid;gap:3px}#model-options button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:8px 10px;border-radius:9px;text-align:left}#model-options button:hover,#model-options button:focus{background:#474747;outline:none}#model-options button[aria-checked=true]{background:#3b3b3b}#model-options strong{display:block;font-size:12px;font-weight:500}#model-options small{display:block;color:#b1b1b1;font-size:11px;line-height:1.4;margin-top:3px}#model-options .model-check{font-size:16px;color:#eee;flex-shrink:0;width:18px;text-align:center}
+/* Quiet scrolling inside the model picker. */
+#model-menu{scrollbar-width:thin;scrollbar-color:#626262 transparent}
+#model-menu::-webkit-scrollbar{width:4px}
+#model-menu::-webkit-scrollbar-track{background:transparent;margin:14px 0}
+#model-menu::-webkit-scrollbar-thumb{background:#626262;border-radius:8px}
+#model-menu::-webkit-scrollbar-thumb:hover{background:#858585}
+#model-menu::-webkit-scrollbar-button{display:none;width:0;height:0}
