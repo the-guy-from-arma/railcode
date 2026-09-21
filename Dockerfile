@@ -8,6 +8,7 @@ WORKDIR /app
 COPY server.mjs models.mjs ./
 COPY ui ./ui
 COPY deploy/start.sh /app/start.sh
+COPY deploy/hf-import.py /app/deploy/hf-import.py
 RUN chmod +x /app/start.sh
 ENV OLLAMA_HOST=127.0.0.1:11434 OLLAMA_MODELS=/data/models MODEL=qwen3:4b OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 HF_HOME=/data/huggingface PATH=/opt/huggingface/bin:$PATH
 EXPOSE 8080
