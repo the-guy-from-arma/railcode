@@ -8,6 +8,7 @@ An original desktop coding agent inspired by the Codex layout. Ollama and model 
 - Project folder selection, task history, model connection settings, file listing and reading, reviewed file writes, and reviewed shell commands.
 - A multi-step Ollama tool-calling loop, cancellation between tool steps, and a 30-step limit.
 - Model manager: list installed models, install Ollama names or public Hugging Face GGUF repositories, search Hugging Face, track downloads, and select the active model.
+- A model dropdown directly in the chat composer lists every installed model. Switching takes effect on the next message.
 - Hugging Face Hub Python SDK, `hf` CLI, and Xet download support installed in the Railway container; cache persisted at `/data/huggingface`. Public GGUF inference uses Ollama's native Hugging Face integration. Other model formats and gated repositories are not automatically supported.
 - HTTPS gateway with bearer authentication. Ollama listens only on the container loopback interface.
 - Docker and Railway deployment configuration. Models persist on a volume mounted at `/data`.

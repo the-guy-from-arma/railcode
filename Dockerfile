@@ -3,7 +3,7 @@ FROM node:24-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl python3 python3-venv libgomp1 tini && rm -rf /var/lib/apt/lists/* \
     && python3 -m venv /opt/huggingface && /opt/huggingface/bin/pip install --no-cache-dir 'huggingface_hub[hf_xet]'
 COPY --from=ollama /bin/ollama /usr/local/bin/ollama
-COPY --from=ollama /usr/lib/ollama /usr/lib/ollama
+COPY --from=ollama /usr/lib/ollama /usr/local/lib/ollama
 WORKDIR /app
 COPY server.mjs models.mjs ./
 COPY ui ./ui

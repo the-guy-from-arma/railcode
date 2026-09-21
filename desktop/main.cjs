@@ -7,7 +7,10 @@ async function read(n,fallback){try{return JSON.parse(await fs.readFile(data(n),
 async function settings(){const s=await read('settings.json',{});if(s.key)s.key=safeStorage.decryptString(Buffer.from(s.key,'base64'));return s;}
 function emit(e){win.webContents.send('agent-event',e);}
 function approve(detail){return new Promise(resolve=>{const id=crypto.randomUUID();pending.set(id,resolve);emit({type:'approval',id,...detail});});}
-app.whenReady().then(()=>{
+app.whenReady().then(async()=>{
+ const bootstrap=process.env.PORTABLE_EXECUTABLE_DIR&&path.join(process.env.PORTABLE_EXECUTABLE_DIR,'railcode-connection.json');
+ if(bootstrap){try{const s=JSON.parse(await fs.readFile(bootstrap,'utf8'));await fs.mkdir(app.getPath('userData'),{recursive:true});await fs.writeFile(data('settings.json'),JSON.stringify({...s,key:safeStorage.encryptString(s.key).toString('base64')}));await fs.unlink(bootstrap);}catch(e){if(e.code!=='ENOENT')throw e;}}
+ if(process.env.RAILCODE_SETUP_FILE){const s=JSON.parse(await fs.readFile(process.env.RAILCODE_SETUP_FILE,'utf8'));await fs.mkdir(app.getPath('userData'),{recursive:true});await fs.writeFile(data('settings.json'),JSON.stringify({...s,key:safeStorage.encryptString(s.key).toString('base64')}));app.quit();return;}
  win=new BrowserWindow({width:1400,height:920,minWidth:850,minHeight:650,backgroundColor:'#191919',webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
  win.loadFile(path.join(__dirname,'../ui/index.html')); win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());
  ipcMain.handle('settings',settings);
