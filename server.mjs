@@ -121,15 +121,17 @@ http.createServer(async(req,res)=>{
    let body='';for await(const chunk of req){body+=chunk;if(body.length>1000)return send(413,{error:'Request too large'});}
    try{const input=JSON.parse(body);return send(202,input.backend&&input.backend!=='local'?await remote(input.backend,'/api/install',{model:input.model}):await models.pull(input.model));}catch(e){return send(400,{error:e.message});}
   }
-  if(req.method==='POST'&&url.pathname==='/api/chat/stop'){if(!user)return send(403,{error:'A user account is required'});cancel({user:user.id});return send(200,{ok:true});}
+  if(req.method==='POST'&&url.pathname==='/api/chat/stop'){if(!user)return send(403,{error:'A user account is required'});const input=await json(req,1000);if(input.conversationId){if(typeof input.conversationId!=='string'||! /^[0-9a-f-]{36}$/.test(input.conversationId)||!await db.get(user,input.conversationId))return send(404,{error:'Conversation not found'});runs.cancel({scope:user.id+':'+input.conversationId});}else cancel({user:user.id});return send(200,{ok:true});}
   if(req.method!=='POST'||req.url!=='/api/chat')return send(404,{error:'Not found'});
   const input=await json(req);if(!Array.isArray(input.messages)||input.messages.length>500)return send(400,{error:'messages required (maximum 500)'});
   if(!admin&&!approved.some(a=>a.name===input.model))return send(403,{error:'This model is not available for public use'});
   if(!admin&&!roleCanUse(user,input.model,await db.modelAccess()))return send(403,{error:'This model is not available for your account role.'});
   if(!admin&&(await lockedModels()).has(input.model))return send(403,{error:'This model is temporarily locked. Please choose another model.'});
-  if(user&&runs.has(user.id))return send(409,{code:'CHAT_ACTIVE',error:'Another response is still running on your account. Stop it to start a new reply.'});
+  if(user&&input.conversationId&&(typeof input.conversationId!=='string'||! /^[0-9a-f-]{36}$/.test(input.conversationId)||!await db.get(user,input.conversationId)))return send(404,{error:'Conversation not found'});
+  const scope=user?(input.conversationId?user.id+':'+input.conversationId:user.id):undefined;
+  if(user&&runs.has(scope))return send(409,{code:'CHAT_ACTIVE',error:'A response is already running in this conversation. You can open another chat or stop this reply.'});
   if(runs.size>=capacity)return send(429,{code:'MODEL_BUSY',error:'This model server is busy. Please try again shortly or choose another model.'});
-  const runState=runs.start(user?.id,input.model),{controller}=runState;res.once('close',()=>runState.stop());
+  const runState=runs.start(user?.id,input.model,scope),{controller}=runState;res.once('close',()=>runState.stop());
   let requestId,lastProgress=0,progress=Promise.resolve();const started=Date.now(),meter=usageMeter(response=>{if(requestId&&Date.now()-lastProgress>2000){lastProgress=Date.now();progress=progress.then(()=>db.progressRequest(requestId,response)).catch(()=>{});}});
   try{
   if(user){const currentUser=await db.user(session);if(!currentUser)return send(401,{error:'Please sign in again.'});if((await lockedModels()).has(input.model)||!roleCanUse(currentUser,input.model,await db.modelAccess()))return send(403,{error:'Model access changed. Choose another model.'});if(!await db.consumeChat(user,await db.roleLimit(currentUser)))return send(429,{error:'Your fair-use request allowance is used up. Check your usage panel for the reset time.'});requestId=await db.beginRequest(user,input);}

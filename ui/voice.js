@@ -27,7 +27,7 @@
  async function finishUtterance(){if(!mode||processing||!frames.length)return;const id=session,data=wav(frames);clearRecording();processing=true;state('Understanding…','thinking');
   try{const detection=await(await request('vad',data,controller.signal)).json();if(id!==session)return;if(!detection.speech){processing=false;state('Listening');return;}const result=await(await request('stt',data,controller.signal)).json();if(id!==session)return;const text=result.text?.trim();if(!text){processing=false;state('Listening');return;}$('voice-transcript').textContent=text;
    if(mode==='dictate'){$('prompt').value=[$('prompt').value,text].filter(Boolean).join(' ');window.resizeComposer?.();end();$('prompt').focus();return;}
-   if(busy)throw Error('Another reply is running. Please try again.');$('prompt').value=text;window.resizeComposer?.();resetSpeech();ownsChat=true;$('voice-transcript').textContent+='\n\n';state('Thinking…','thinking');$('composer').requestSubmit();if(!busy){ownsChat=false;throw Error('Choose an available model before starting voice.');}
+   if(busy)throw Error('Another reply is running. Please try again.');$('prompt').value=text;window.resizeComposer?.();resetSpeech();ownsChat=true;$('voice-transcript').textContent+='\n\n';state('Thinking…','thinking');window.thunderVoiceSubmitting=true;try{$('composer').requestSubmit();}finally{window.thunderVoiceSubmitting=false;}if(!busy){ownsChat=false;throw Error('Choose an available model before starting voice.');}
   }catch(e){if(id!==session)return;processing=false;state(e.message,'error');}
  }
  function queueSpeech(text,flush=false){
