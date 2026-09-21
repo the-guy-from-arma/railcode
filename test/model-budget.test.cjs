@@ -1,0 +1,2 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');
+test('model resource budgets preserve defaults and reject unsafe configuration',async()=>{const {modelBudget}=await import('../model-budget.mjs');assert.deepEqual(modelBudget({}),{num_ctx:8192,num_predict:4096});assert.deepEqual(modelBudget({MODEL_CONTEXT:'4096',MODEL_OUTPUT_TOKENS:'1024'}),{num_ctx:4096,num_predict:1024});for(const value of ['-1','0','Infinity','hello','999999','1.5'])assert.deepEqual(modelBudget({MODEL_CONTEXT:value,MODEL_OUTPUT_TOKENS:value}),{num_ctx:8192,num_predict:4096});});

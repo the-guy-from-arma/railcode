@@ -1,3 +1,4 @@
+import {modelBudget} from './model-budget.mjs';
 import {voiceGateway} from './voice-gateway.mjs';
 import {railwayMonitor} from './railway-monitor.mjs';
 import {usageMeter} from './usage-meter.mjs';
@@ -26,6 +27,7 @@ const userActive=new Set();let authActive=0;
 const running=new Set();
 const cancel=filter=>{for(const run of running)if((filter.user&&filter.user===run.user)||(filter.model&&filter.model===run.model))run.controller.abort();};
 async function lockedModels(){return new Set([...forcedLocks,...(db?await db.lockedModels():[])]);}
+const budget=modelBudget();
 const threads=await cpuThreads();const capacity=Number(process.env.MAX_CONCURRENT_CHATS)||Math.max(2,2*(Object.keys(backends).length+1));console.log('Inference CPU threads:',threads,'gateway concurrency:',capacity);
 const releaseDir=process.env.RELEASE_DIR||'/data/releases';let uploading=false;
 async function json(req,max=2000000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw Object.assign(Error('Request too large'),{status:413});}try{return JSON.parse(body);}catch{throw Object.assign(Error('Invalid JSON'),{status:400});}}
@@ -132,7 +134,7 @@ http.createServer(async(req,res)=>{
   if(!validModel(input.model))return send(400,{error:'Invalid model name'});
   const installed=await models.installed();if(!installed.models.some(m=>m.name===input.model||m.name===input.model+':latest'))return send(400,{error:'This model is not ready yet. Please choose another model.'});
   
-   const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(600000)]),run=()=>fetch(upstream+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:input.model,messages:input.messages,tools:input.tools||[],stream:input.stream===true,think:false,keep_alive:'30m',options:{num_ctx:8192,num_predict:4096,num_thread:threads}}),signal});if(input.stream===true)return await streamResponse(res,run,signal,meter);const r=await run();const result=await r.json();meter.event(r.ok?result:{error:true});res.writeHead(r.status,{'Content-Type':'application/json'});res.end(JSON.stringify(result));
+   const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(600000)]),run=()=>fetch(upstream+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:input.model,messages:input.messages,tools:input.tools||[],stream:input.stream===true,think:false,keep_alive:'30m',options:{...budget,num_thread:threads}}),signal});if(input.stream===true)return await streamResponse(res,run,signal,meter);const r=await run();const result=await r.json();meter.event(r.ok?result:{error:true});res.writeHead(r.status,{'Content-Type':'application/json'});res.end(JSON.stringify(result));
   }catch(e){meter.event({error:true});throw e;}finally{const result=meter.result(controller.signal.aborted);if(requestId){await progress;try{await db.finishRequest(requestId,{...result,durationMs:Date.now()-started});}catch(e){console.error('Usage recording failed:',e.code||e.name);}}running.delete(runState);active--;if(user)userActive.delete(user.id);}
  }catch(e){console.error('Request failed:',e.code||e.name);if(!res.headersSent)send(e.code==='23505'?409:e.status||502,{error:e.code==='23505'?'That email is already in use.':e.status?e.message:'Service temporarily unavailable. Please try again.'});else res.end();}
 }).listen(Number(process.env.PORT||8080),'::');
