@@ -1,10 +1,10 @@
 import {identityMessages} from './identity.mjs';
 
-export async function runAgent({prompt,label,tools,infer,signal,event=async()=>{},authorize=async()=>{},maxSteps=6}){
+export async function runAgent({prompt,label,catalog=[],tools,infer,signal,event=async()=>{},authorize=async()=>{},maxSteps=6}){
  const names=new Map(tools.map(t=>[t.name,t]));
  if(names.size!==tools.length)throw Error('Duplicate tool names');
  const definitions=tools.map(t=>({type:'function',function:{name:t.name,description:t.description,parameters:t.parameters}}));
- const messages=identityMessages([{role:'user',content:prompt}],{label,agent:true,tools:[...names.keys()]});
+ const messages=identityMessages([{role:'user',content:prompt}],{label,catalog,agent:true,tools:[...names.keys()]});
  let calls=0;
  for(let step=0;step<maxSteps;step++){
   signal.throwIfAborted();await authorize();

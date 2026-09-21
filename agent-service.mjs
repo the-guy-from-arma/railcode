@@ -2,7 +2,7 @@ import {connectionConfig,connectMcp} from './mcp-client.mjs';
 import {runAgent} from './agent-runtime.mjs';
 import {isAdmin,roleCanUse} from './admin-api.mjs';
 
-export function agentService({db,approved,lockedModels,infer,connect=connectMcp}){
+export function agentService({db,approved,lockedModels,infer,modelCatalog=async()=>[],connect=connectMcp}){
  let connections=[],configurationError=false;
  try{connections=connectionConfig(process.env.MCP_CONNECTIONS||'[]');}catch{configurationError=true;console.error('Invalid MCP_CONNECTIONS configuration');}
  const allowed=new Set((process.env.AGENT_MODELS||'').split(',').map(x=>x.trim()).filter(Boolean));
@@ -26,7 +26,7 @@ export function agentService({db,approved,lockedModels,infer,connect=connectMcp}
     clients.push(await connect(c,signal));
    }
    const tools=clients.flatMap(c=>c.tools);if(!tools.length)throw Error('No approved tools available');
-   const answer=await runAgent({prompt:task.prompt,label:approved.find(m=>m.name===task.model)?.label,tools,signal,authorize,event:e=>db.agentEvent(task.id,e),infer:async input=>{
+   const answer=await runAgent({catalog:await modelCatalog(await db.agentOwner(task)),prompt:task.prompt,label:approved.find(m=>m.name===task.model)?.label,tools,signal,authorize,event:e=>db.agentEvent(task.id,e),infer:async input=>{
     const owner=await db.agentOwner(task);if(!owner)throw Error('Task permission changed');
     return infer(task.model,input,owner);
    }});

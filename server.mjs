@@ -33,8 +33,9 @@ const runs=chatRuns(),cancel=filter=>runs.cancel(filter);
 async function lockedModels(){return new Set([...forcedLocks,...(db?await db.lockedModels():[])]);}
 const budget=modelBudget();
 const threads=await cpuThreads();const capacity=Number(process.env.MAX_CONCURRENT_CHATS)||Math.max(2,2*(Object.keys(backends).length+1));console.log('Inference CPU threads:',threads,'gateway concurrency:',capacity);
+async function modelCatalog(user){const locks=await lockedModels(),access=db?await db.modelAccess():new Map();return approved.filter(m=>!locks.has(m.name)&&roleCanUse(user,m.name,access)).map(({label})=>({label}));}
 const guest=guestGateway({db,key,approved,backends,backendKeys,runs,capacity,lockedModels,hash:digest});
-const agents=agentService({db,approved,lockedModels,infer:async(model,{messages,tools,signal},owner)=>{
+const agents=agentService({db,approved,lockedModels,modelCatalog,infer:async(model,{messages,tools,signal},owner)=>{
  if(runs.size>=capacity)throw Error('Inference capacity reached');
  if(!await db.consumeChat(owner,await db.roleLimit(owner)))throw Error('Daily request limit reached');
  const run=runs.start(owner.id,model,'agent:'+owner.id),meter=usageMeter(),started=Date.now();let requestId;signal=AbortSignal.any([signal,run.controller.signal]);try{
@@ -146,8 +147,8 @@ http.createServer(async(req,res)=>{
   if(req.method==='POST'&&url.pathname==='/api/chat/stop'){if(!user)return send(403,{error:'A user account is required'});const input=await json(req,1000);if(input.conversationId){if(typeof input.conversationId!=='string'||! /^[0-9a-f-]{36}$/.test(input.conversationId)||!await db.get(user,input.conversationId))return send(404,{error:'Conversation not found'});runs.cancel({scope:user.id+':'+input.conversationId});}else cancel({user:user.id});return send(200,{ok:true});}
   if(req.method!=='POST'||req.url!=='/api/chat')return send(404,{error:'Not found'});
   const input=await json(req);if(!Array.isArray(input.messages)||input.messages.length>500||input.messages.some(m=>!m||typeof m.content!=='string'))return send(400,{error:'messages required (maximum 500)'});
-  if(!admin){input.tools=[];input.messages=identityMessages(input.messages.filter(m=>['user','assistant'].includes(m.role)).map(({role,content})=>({role,content})),{label:approved.find(m=>m.name===input.model)?.label,inputMode:input.inputMode==='voice'?'voice':'text'});}
-  else if(!input.messages[0]?.content?.startsWith(IDENTITY_MARKER))input.messages=identityMessages(input.messages);
+  if(!admin){input.tools=[];input.messages=identityMessages(input.messages.filter(m=>['user','assistant'].includes(m.role)).map(({role,content})=>({role,content})),{label:approved.find(m=>m.name===input.model)?.label,inputMode:input.inputMode==='voice'?'voice':'text',catalog:await modelCatalog(user)});}
+  else if(!input.messages[0]?.content?.startsWith(IDENTITY_MARKER))input.messages=identityMessages(input.messages,{label:approved.find(m=>m.name===input.model)?.label,catalog:await modelCatalog(user)});
   if(user)input.messages=personalize(input.messages,await db.profile(user));
   if(!admin&&!approved.some(a=>a.name===input.model))return send(403,{error:'This model is not available for public use'});
   if(!admin&&!roleCanUse(user,input.model,await db.modelAccess()))return send(403,{error:'This model is not available for your account role.'});
