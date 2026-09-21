@@ -1,0 +1,24 @@
+#composer{display:flex;align-items:flex-end;gap:14px;padding:8px 10px 8px 18px;border:1px solid #353535;border-radius:28px;background:#232323;box-shadow:none}
+#composer #prompt{flex:1;min-width:0;width:auto;min-height:44px;height:44px;max-height:180px;resize:none;padding:11px 0;line-height:22px;font-size:14px;overflow-y:auto}
+#composer .compose-bottom{flex:0 0 auto;align-items:center;gap:8px;min-height:44px}
+#review-note:empty{display:none}
+.model-picker{position:relative;display:flex;align-items:center;gap:7px;max-width:170px;min-width:0;min-height:44px;padding:0 8px;color:#e1e1e1;border-radius:14px}
+.model-picker:hover,.model-picker:focus-within{background:#303030}
+.model-picker:focus-within{outline:2px solid #bfd6a4;outline-offset:1px}
+#model-name{font-size:13px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+#composer .model-chevron{display:inline-block;font-size:15px;color:#929292;flex-shrink:0}
+:root #composer #chat-model{position:absolute;inset:0;width:100%;height:100%;max-width:none;min-height:44px;opacity:0;cursor:pointer;font-size:16px;padding:0;margin:0;border:0}
+.model-picker:has(select:disabled){opacity:.5}
+#composer #send{width:38px;height:38px;min-width:38px;font-size:23px;line-height:1;display:grid;place-items:center;flex-shrink:0}
+#composer #stop{min-height:44px;font-size:12px;padding:8px}
+@media(max-width:600px){
+ #composer{display:block;padding:10px 12px;border-radius:24px}
+ #composer #prompt{display:block;width:100%;font-size:16px;min-height:42px;height:42px;max-height:140px;padding:8px 4px;line-height:24px}
+ #composer .compose-bottom{display:flex;justify-content:flex-end;gap:6px;margin-top:2px;min-height:44px}
+ .model-picker{max-width:min(170px,calc(100% - 100px));padding:0 8px;min-height:44px}
+ #composer #send{width:40px;height:40px;min-width:40px}
+ #composer #review-note{display:none}
+}
+@media(prefers-reduced-motion:no-preference){.model-picker{transition:background .15s}}
+
+#composer:focus-within{border-color:#666}#composer #prompt:focus-visible{outline:none}
