@@ -6,6 +6,7 @@ Visit `/admin` after signing in. Administrator controls require a normal account
 
 - `ADMIN_USER_IDS`: comma-separated account UUIDs authorized as administrators. Email changes cannot grant this role. Removing an ID takes effect after redeployment.
 - `ADMIN_LOGIN_EMAIL`: reserved bootstrap login (`thunderlink@local`). It is blocked from public registration. This local login cannot receive email.
+- `ADMIN_PASSWORD`: optional private password for that administrator. On startup the server hashes it into PostgreSQL only if it differs, revoking old sessions and reset links when it changes. The account must already exist and its UUID must be in `ADMIN_USER_IDS`. Change this variable and redeploy to change the password. Browser reset links are disabled for this account while the variable is set. Never commit its value to Git.
 - `ADMIN_RESET_TTL_MINUTES`: reset-link lifetime, default 30, bounded to 5–60 minutes.
 - `LOCKED_MODELS`: optional comma-separated internal model IDs permanently locked by configuration. The admin page cannot override these locks.
 

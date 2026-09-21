@@ -11,6 +11,10 @@ export async function adminStore(pool,{digest,hashPassword}){
  async function target(c,id){const row=(await c.query('SELECT id,email,suspended FROM users WHERE id=$1 FOR UPDATE',[id])).rows[0];if(!row)throw missing();return row;}
  async function revoke(c,id){await c.query('UPDATE users SET auth_version=auth_version+1 WHERE id=$1',[id]);await c.query('DELETE FROM sessions WHERE user_id=$1',[id]);await c.query('DELETE FROM password_resets WHERE user_id=$1',[id]);}
  return {
+  async configureAdminPassword(email,password,ids,verifyPassword){
+   if(!email||password.length<12||password.length>128||!ids.size)throw Error('Invalid administrator password configuration');
+   return transaction(async c=>{const row=(await c.query('SELECT id,password_hash FROM users WHERE email=$1 FOR UPDATE',[email])).rows[0];if(!row||!ids.has(row.id))throw Error('Configured administrator login must match ADMIN_USER_IDS');if(await verifyPassword(password,row.password_hash))return false;await c.query('UPDATE users SET password_hash=$2 WHERE id=$1',[row.id,await hashPassword(password)]);await revoke(c,row.id);await audit(c,'railway-service','account.environment_password',row.id);return true;});
+  },
   async adminUsers(search='',page=0){return(await pool.query('SELECT id,email,suspended,created_at FROM users WHERE email ILIKE $1 ORDER BY created_at DESC,id LIMIT 51 OFFSET $2',['%'+search+'%',page*50])).rows;},
   async adminCreate(email,actor){return transaction(async c=>{const id=randomUUID();await c.query('INSERT INTO users(id,email,password_hash) VALUES($1,$2,$3)',[id,email,await hashPassword(randomBytes(48).toString('hex'))]);await audit(c,actor,'account.create',id);return{id,email};});},
   async adminSuspend(id,suspended,actor){return transaction(async c=>{await target(c,id);await c.query('UPDATE users SET suspended=$2 WHERE id=$1',[id,suspended]);await revoke(c,id);await audit(c,actor,suspended?'account.suspend':'account.restore',id);});},

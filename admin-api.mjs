@@ -1,7 +1,7 @@
 export const adminIds=new Set((process.env.ADMIN_USER_IDS||'').split(',').map(s=>s.trim()).filter(Boolean));
 export const adminLogin=(process.env.ADMIN_LOGIN_EMAIL||'').trim().toLowerCase();
 export const isAdmin=user=>!!user&&adminIds.has(user.id);
-export const publicUser=user=>user?{id:user.id,email:user.email,isAdmin:isAdmin(user),...(user.suspended!==undefined?{suspended:user.suspended,created_at:user.created_at}:{})}:null;
+export const publicUser=user=>user?{id:user.id,email:user.email,isAdmin:isAdmin(user),passwordManagedByRailway:!!process.env.ADMIN_PASSWORD&&isAdmin(user)&&user.email===adminLogin,...(user.suspended!==undefined?{suspended:user.suspended,created_at:user.created_at}:{})}:null;
 export const validEmail=email=>typeof email==='string'&&email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 export const forcedLocks=new Set((process.env.LOCKED_MODELS||'').split(',').map(s=>s.trim()).filter(Boolean));
 export async function adminRoute({req,url,send,json,db,user,internal,approved,cancel}){
@@ -18,6 +18,7 @@ export async function adminRoute({req,url,send,json,db,user,internal,approved,ca
  if(req.method==='POST'&&route==='accounts'){if(!internal)return send(403,{error:'Account provisioning is available only through Railway administration'});const email=String(input.email||'').trim().toLowerCase();if(!email||(!validEmail(email)&&email!==adminLogin))return send(400,{error:'Invalid email'});return send(201,await db.adminCreate(email,actor));}
  const match=route.match(/^accounts\/([0-9a-f-]{36})(?:\/(suspension|email|reset))?$/);if(!match)return send(404,{error:'Not found'});
  const [,id,action]=match;
+ if(action==='reset'&&process.env.ADMIN_PASSWORD&&adminIds.has(id)){const owner=(await db.adminUsers(adminLogin,0)).find(u=>u.id===id&&u.email===adminLogin);if(owner)return send(409,{error:'This administrator password is managed by Railway ADMIN_PASSWORD. Update that variable and redeploy to change it.'});}
  if(adminIds.has(id)&&!(action==='reset'&&(internal||user?.id===id)))return send(409,{error:'Administrator accounts are protected. Change their access through Railway ADMIN_USER_IDS.'});
  if(req.method==='DELETE'&&!action){await db.adminDelete(id,String(input.confirmEmail||''),actor);cancel({user:id});return send(200,{ok:true});}
  if(req.method!=='POST')return send(405,{error:'Method not allowed'});

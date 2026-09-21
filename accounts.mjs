@@ -16,6 +16,7 @@ export async function accounts(connectionString){
  CREATE TABLE IF NOT EXISTS rate_limits(key TEXT PRIMARY KEY,count INT NOT NULL,expires_at TIMESTAMPTZ NOT NULL);`);
  const cleanup=setInterval(()=>pool.query('DELETE FROM sessions WHERE expires_at<now(); DELETE FROM rate_limits WHERE expires_at<now(); DELETE FROM password_resets WHERE expires_at<now()').catch(()=>{}),3600000);cleanup.unref();
  const management=await adminStore(pool,{digest,hashPassword});
+ if(process.env.ADMIN_PASSWORD)await management.configureAdminPassword((process.env.ADMIN_LOGIN_EMAIL||'').trim().toLowerCase(),process.env.ADMIN_PASSWORD,new Set((process.env.ADMIN_USER_IDS||'').split(',').map(s=>s.trim()).filter(Boolean)),verifyPassword);
  return {
   ...management,
   async limit(key,max,seconds){const {rows}=await pool.query(`INSERT INTO rate_limits(key,count,expires_at) VALUES($1,1,now()+$2*interval '1 second') ON CONFLICT(key) DO UPDATE SET count=CASE WHEN rate_limits.expires_at<now() THEN 1 ELSE rate_limits.count+1 END,expires_at=CASE WHEN rate_limits.expires_at<now() THEN excluded.expires_at ELSE rate_limits.expires_at END RETURNING count`,[key,seconds]);return rows[0].count<=max;},
