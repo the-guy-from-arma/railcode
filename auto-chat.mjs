@@ -37,7 +37,7 @@ export function autoChat({db,approved,inventory,lockedModels,runs,capacity,fetch
       if(input.stream===true){res.writeHead(200,{'Content-Type':'application/x-ndjson','Cache-Control':'no-cache, no-transform','X-Accel-Buffering':'no'});res.flushHeaders();}
       const emit=async event=>{if(input.stream===true&&!res.destroyed&&!res.write(JSON.stringify(event)+'\n'))await once(res,'drain',{signal});};
       heartbeat=setInterval(()=>{if(input.stream===true&&!res.destroyed)res.write('{"status":"loading"}\n');},10000);
-      const result=await executeAuto({candidates,signal,prepare,fetchResponse,
+      const result=await executeAuto({candidates,signal,prepare,fetchResponse,firstResponseMs:attachments?.images.length?90000:45000,
         authorize:async model=>{const actor=await db.user(session);if(!actor)throw Object.assign(Error('Please sign in again.'),{status:401});return !(await lockedModels()).has(model.name)&&roleCanUse(actor,model.name,await db.modelAccess());},
         onAttempt:async(model,attempt,messages)=>{
           run.model=model.name;output='';lastProgress=0;requestId=await db.beginRequest(currentUser,{model:model.name,messages,conversationId:input.conversationId,routing:{mode:'auto',category,attempt,fallback:attempt>1}});
