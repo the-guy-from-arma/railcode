@@ -1,4 +1,5 @@
 import {fileStore} from './file-store.mjs';
+import {memoryStore} from './memory-store.mjs';
 import {defaultProfile} from './profile.mjs';
 import {agentStore} from './agent-store.mjs';
 import {operationsStore} from './operations-store.mjs';
@@ -25,6 +26,7 @@ export async function accounts(connectionString){
  const operations=await operationsStore(pool);
  const agents=await agentStore(pool);
  const files=await fileStore(pool);
+ const memory=await memoryStore(pool);
  await pool.query("CREATE TABLE IF NOT EXISTS user_profiles(user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,settings JSONB NOT NULL DEFAULT '{}')");
  const opsCleanup=setInterval(()=>operations.cleanupOperations().catch(()=>{}),3600000);opsCleanup.unref();
  return {
@@ -43,6 +45,7 @@ export async function accounts(connectionString){
   },
   ...agents,
   ...files,
+  ...memory,
   async profile(user){return {...defaultProfile(),...(await pool.query('SELECT settings FROM user_profiles WHERE user_id=$1',[user.id])).rows[0]?.settings};},
   async saveProfile(user,settings){await pool.query('INSERT INTO user_profiles(user_id,settings) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET settings=excluded.settings',[user.id,JSON.stringify(settings)]);return settings;},
   ...operations,

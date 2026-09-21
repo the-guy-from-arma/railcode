@@ -13,7 +13,8 @@
   if(menuOpen){if(menu.hidePopover)menu.hidePopover();else menu.hidden=true;menuOpen=false;}
   for(const panel of dialog.querySelectorAll('[data-section]'))panel.hidden=panel.dataset.section!==section;
   for(const b of dialog.querySelectorAll('[data-settings]'))b.setAttribute('aria-current',String(b.dataset.settings===section));
-  $('settings-save').hidden=section==='help';
+  $('settings-save').hidden=section==='help'||section==='memory';
+  if(section==='memory')void window.loadMemorySettings?.();
   if(dialog.open)return;dialog.showModal();$('settings-status').textContent='Loading your settings…';$('settings-save').disabled=true;
   try{const {profile:p,email,connections}=await request();$('profile-name').value=p.displayName;$('profile-about').value=p.about;$('profile-instructions').value=p.instructions;$('profile-style').value=p.responseStyle;$('profile-email').textContent=email;$('settings-connections').replaceChildren();
    for(const c of connections){const label=document.createElement('label'),check=document.createElement('input'),description=document.createElement('small');check.type='checkbox';check.value=c.id;check.checked=p.connections.includes(c.id);description.textContent='Read-only documentation tools. Queries are sent to this service.';label.className='settings-connection';label.append(check,document.createTextNode(c.label),description);$('settings-connections').append(label);}
@@ -23,6 +24,6 @@
  }
  document.querySelectorAll('[data-settings]').forEach(b=>b.onclick=()=>open(b.dataset.settings));
  $('settings-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{$('account').focus();if(location.pathname==='/settings')history.replaceState(null,'','/');});
- $('settings-form').onsubmit=async e=>{e.preventDefault();$('settings-save').disabled=true;try{const p={displayName:$('profile-name').value,about:$('profile-about').value,instructions:$('profile-instructions').value,responseStyle:$('profile-style').value,connections:[...$('settings-connections').querySelectorAll('input:checked')].map(c=>c.value)};await request('PUT',p);$('account').textContent=p.displayName||$('profile-email').textContent;$('settings-status').textContent='Saved to your account.';}catch(e){$('settings-status').textContent=e.message;}finally{$('settings-save').disabled=false;}};
+ $('settings-form').onsubmit=async e=>{e.preventDefault();if(!dialog.querySelector('[data-section=memory]').hidden){window.saveMemory?.();return;}$('settings-save').disabled=true;try{const p={displayName:$('profile-name').value,about:$('profile-about').value,instructions:$('profile-instructions').value,responseStyle:$('profile-style').value,connections:[...$('settings-connections').querySelectorAll('input:checked')].map(c=>c.value)};await request('PUT',p);$('account').textContent=p.displayName||$('profile-email').textContent;$('settings-status').textContent='Saved to your account.';}catch(e){$('settings-status').textContent=e.message;}finally{$('settings-save').disabled=false;}};
  if(location.pathname==='/settings')void open('connections');
 })();

@@ -5,6 +5,7 @@ import {identityMessages} from './identity.mjs';
 import {personalize} from './profile.mjs';
 import {roleCanUse} from './admin-api.mjs';
 import {attachContext} from './file-extract.mjs';
+import {memoryContext,addMemories} from './memory.mjs';
 
 export function autoChat({db,approved,inventory,lockedModels,runs,capacity,fetchResponse}) {
   return async ({input,user,session,res,send,attachments=null}) => {
@@ -22,8 +23,9 @@ export function autoChat({db,approved,inventory,lockedModels,runs,capacity,fetch
       const candidates=rankModels(approved,{category,installed:new Set(snapshot.models.map(m=>m.name)),locks,permitted:name=>roleCanUse(currentUser,name,access)});
       if(!candidates.length)return send(503,{error:'No permitted model is available for Auto right now. Please try again shortly.'});
       const profile=await db.profile(currentUser);
-      const prepare=model=>{
-        const base=personalize(identityMessages([],{label:model.label,inputMode:input.inputMode==='voice'?'voice':'text',catalog:candidates}),profile);
+      const prepare=async model=>{
+        const memories=await memoryContext(db,currentUser,input.messages);
+        const base=addMemories(personalize(identityMessages([],{label:model.label,inputMode:input.inputMode==='voice'?'voice':'text',catalog:candidates}),profile),memories);
         // Bounded character budget is a conservative heuristic, not exact tokenization.
         const budget=Math.max(1000,Math.min(16000,(model.contextLimit-model.outputLimit)*3)-JSON.stringify(base).length);
         const attachmentSize=attachments?JSON.stringify(attachments.excerpts).length+500:0;
@@ -32,7 +34,7 @@ export function autoChat({db,approved,inventory,lockedModels,runs,capacity,fetch
         if(category==='research')base[0].content+=' This chat has no live search or retrieval tools. Do not claim to have researched current sources; explain that limitation when relevant.';
         return [...base,...history];
       };
-      prepare(candidates[0]); // Reject an oversized latest message before consuming quota.
+      await prepare(candidates[0]); // Reject an oversized latest message before consuming quota.
       if(!await db.consumeChat(currentUser,await db.roleLimit(currentUser)))return send(429,{error:'Your fair-use request allowance is used up. Check Usage for the reset time.'});
       if(input.stream===true){res.writeHead(200,{'Content-Type':'application/x-ndjson','Cache-Control':'no-cache, no-transform','X-Accel-Buffering':'no'});res.flushHeaders();}
       const emit=async event=>{if(input.stream===true&&!res.destroyed&&!res.write(JSON.stringify(event)+'\n'))await once(res,'drain',{signal});};

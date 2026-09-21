@@ -47,3 +47,5 @@ Responses stream to the browser and desktop as tokens arrive. Loading and reason
 ## Conversation files
 
 Signed-in users can attach text, code, PDF, DOCX, PNG and JPEG files using the + button. See [THUNDERLINK-FILES.md](THUNDERLINK-FILES.md) for supported formats, privacy, extraction limits, storage configuration and tests.
+
+Opt-in saved memory is available under Settings → Memory. Users create and manage short facts; only relevant facts are selected for chat. See [THUNDERLINK-MEMORY.md](THUNDERLINK-MEMORY.md) for ownership, limits, privacy and verification status.
