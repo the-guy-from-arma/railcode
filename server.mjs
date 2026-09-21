@@ -19,7 +19,7 @@ const threads=await cpuThreads();const capacity=Number(process.env.MAX_CONCURREN
 const releaseDir=process.env.RELEASE_DIR||'/data/releases';let uploading=false;
 async function json(req,max=2000000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw Object.assign(Error('Request too large'),{status:413});}try{return JSON.parse(body);}catch{throw Object.assign(Error('Invalid JSON'),{status:400});}}
 async function remote(backend,route,body,signal){if(!Object.hasOwn(backends,backend))throw Error('Unknown model server');const r=await fetch(backends[backend]+route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:signal||AbortSignal.timeout(15000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Model server unavailable');return v;}
-const assets={'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/stream.js':['ui/stream.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
+const assets={'/tb-emblem.svg':['ui/tb-emblem.svg','image/svg+xml'],'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/stream.js':['ui/stream.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
 let active=0;
 http.createServer(async(req,res)=>{
  const send=(code,v)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(v));};
@@ -47,8 +47,8 @@ http.createServer(async(req,res)=>{
   const bearer=(req.headers.authorization||'').replace(/^Bearer /,'');
   const cookie=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('railcode_session='))?.slice(17);
   const session=bearer||cookie||'';
-  const origin=process.env.PUBLIC_ORIGIN||'https://railcode-production.up.railway.app';
-  if(!['GET','HEAD'].includes(req.method)&&req.headers.origin&&req.headers.origin!==origin)return send(403,{error:'Origin not allowed'});
+  const origins=new Set([process.env.PUBLIC_ORIGIN||'https://railcode-production.up.railway.app','https://ai.thunderlink.online']);
+  if(!['GET','HEAD'].includes(req.method)&&req.headers.origin&&!origins.has(req.headers.origin))return send(403,{error:'Origin not allowed'});
   if(url.pathname.startsWith('/api/auth/')){
    if(!db)return send(503,{error:'Accounts are starting. Please try again shortly.'});
    if(req.method==='GET'&&url.pathname==='/api/auth/me')return send(200,{user:await db.user(session)});
@@ -66,7 +66,7 @@ http.createServer(async(req,res)=>{
    }finally{authActive--;}
   }
   const user=admin?null:await db?.user(session);
-  if(!admin&&!user)return send(401,{error:'Sign in to your free Railcode account.'});
+  if(!admin&&!user)return send(401,{error:'Sign in to your free Thunder AI account.'});
   if(url.pathname.startsWith('/api/conversations')){
    if(!user)return send(403,{error:'A user account is required'});
    const id=url.pathname.split('/')[3];if(id&&!/^[0-9a-f-]{36}$/.test(id))return send(400,{error:'Invalid conversation'});
