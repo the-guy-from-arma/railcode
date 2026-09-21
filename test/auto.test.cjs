@@ -66,3 +66,13 @@ test('Auto account route enforces ownership, quota, locks, private context and t
  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
 });
 
+test('Auto image attachments require a permitted vision model and reach only that model',async()=>{
+ const {autoChat}=await import('../auto-chat.mjs'),{chatRuns}=await import('../chat-runs.mjs');let chosen,seen,locked=false;
+ const db={get:async()=>({}),user:async()=>({id:'alice'}),modelAccess:async()=>new Map(),profile:async()=>({}),roleLimit:async()=>10,consumeChat:async()=>true,beginRequest:async()=> 'r',finishRequest:async()=>{},progressRequest:async()=>{}};
+ const approved=[...catalog,{name:'eyes',label:'Vision',vision:true}];
+ const route=autoChat({db,approved,inventory:{get:async()=>({models:approved})},lockedModels:async()=>new Set(locked?['eyes']:[]),runs:chatRuns(),capacity:2,fetchResponse:async(model,messages)=>{chosen=model.name;seen=messages;return answer();}});
+ const res={once(){},destroyed:false},input={messages:[{role:'user',content:'What is shown?'}]};let status;
+ await route({input,user:{id:'alice'},session:'x',res,attachments:{excerpts:[],images:[{name:'red.png',data:'safe-normalized-image'}]},send:s=>{status=s;}});
+ assert.equal(status,200);assert.equal(chosen,'eyes');assert.deepEqual(seen.at(-1).images,['safe-normalized-image']);
+ chosen=null;locked=true;await route({input,user:{id:'alice'},session:'x',res,attachments:{excerpts:[],images:[{name:'red.png',data:'safe-normalized-image'}]},send:s=>{status=s;}});assert.equal(status,503);assert.equal(chosen,null);
+});

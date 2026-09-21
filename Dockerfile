@@ -1,13 +1,16 @@
 FROM ollama/ollama:latest AS ollama
 FROM node:24-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl python3 python3-venv libgomp1 tini && rm -rf /var/lib/apt/lists/* \
-    && python3 -m venv /opt/huggingface && /opt/huggingface/bin/pip install --no-cache-dir 'huggingface_hub[hf_xet]'
+    && python3 -m venv /opt/huggingface && /opt/huggingface/bin/pip install --no-cache-dir 'huggingface_hub[hf_xet]' 'pypdf==6.18.0' 'Pillow==12.3.0'
 COPY --from=ollama /bin/ollama /usr/local/bin/ollama
 COPY --from=ollama /usr/lib/ollama /usr/local/lib/ollama
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
 COPY auto-router.mjs model-inventory.mjs provider-stream.mjs auto-chat.mjs profile.mjs identity.mjs agent-runtime.mjs agent-store.mjs agent-service.mjs mcp-client.mjs guest.mjs chat-runs.mjs server.mjs models.mjs accounts.mjs inference.mjs admin-store.mjs admin-api.mjs operations-store.mjs railway-monitor.mjs usage-meter.mjs voice-gateway.mjs model-budget.mjs ./
+COPY files.mjs file-store.mjs file-extract.mjs ./
+COPY deploy/extract-file.py /app/deploy/extract-file.py
+ENV FILE_PYTHON=/opt/huggingface/bin/python
 COPY ui ./ui
 COPY deploy/start.sh /app/start.sh
 COPY deploy/hf-import.py /app/deploy/hf-import.py

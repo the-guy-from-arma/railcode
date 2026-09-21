@@ -4,6 +4,10 @@ Built with Llama and other open-source projects.
 Llama 3.2 license: https://www.llama.com/llama3_2/license/
 Model weights retain their upstream licenses and notices. See ADVANCED-MODELS.md.
 
+## File parsing dependencies
+
+Document extraction uses pypdf (https://github.com/py-pdf/pypdf) and image validation uses Pillow (https://github.com/python-pillow/Pillow). Their upstream license notices are retained in the installed Python distributions. These libraries do not execute uploaded source files or document macros.
+
 ## Desktop operator component
 
 The unmodified Python CLI and core in operator-source are from:

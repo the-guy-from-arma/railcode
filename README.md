@@ -43,3 +43,7 @@ The public Windows download at /download/windows is currently disabled;
 only the administrator may upload a release, and the server verifies its SHA-256.
 
 Responses stream to the browser and desktop as tokens arrive. Loading and reasoning show elapsed time; Stop cancels the upstream request. CPU threads are capped at the container quota (at most eight) instead of host core count. Models remain warm for 30 minutes.
+
+## Conversation files
+
+Signed-in users can attach text, code, PDF, DOCX, PNG and JPEG files using the + button. See [THUNDERLINK-FILES.md](THUNDERLINK-FILES.md) for supported formats, privacy, extraction limits, storage configuration and tests.
