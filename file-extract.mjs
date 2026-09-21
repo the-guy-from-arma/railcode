@@ -42,8 +42,10 @@ export function retrieveChunks(files,query,max=5000){
  const terms=[...new Set(query.toLowerCase().match(/[\p{L}\p{N}_]{2,40}/gu)||[])].slice(0,60);
  const ranked=files.flatMap(f=>(f.chunks||[]).map(c=>({...c,id:f.id,name:f.name,score:terms.reduce((s,t)=>s+(c.text.toLowerCase().includes(t)?1:0),0)}))).sort((a,b)=>b.score-a.score||a.ordinal-b.ordinal);
  const selected=[];let length=0;
- // Give every attached document one excerpt before filling with other matches.
- for(const f of files){const c=ranked.find(c=>c.id===f.id);if(c&&length+c.text.length+200<=max){selected.push(c);length+=c.text.length+200;}}
+ // Prefer each document's best match in relevance order, not upload order.
+ // Otherwise earlier long files could consume the budget before a later match.
+ const represented=new Set();
+ for(const c of ranked){if(represented.has(c.id))continue;represented.add(c.id);if(length+c.text.length+200<=max){selected.push(c);length+=c.text.length+200;}}
  for(const c of ranked)if(!selected.includes(c)&&length+c.text.length+200<=max){selected.push(c);length+=c.text.length+200;}
  return selected;
 }

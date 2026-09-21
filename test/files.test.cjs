@@ -14,6 +14,8 @@ test('retrieval bounds file context and prefers relevant chunks, never changes m
  const excerpts=retrieveChunks(files,'What is SECRET-CODE?',1800);assert.equal(excerpts.length,1);assert.match(excerpts[0].text,/sapphire-418/);
  const messages=[{role:'system',content:'trusted'},{role:'user',content:'question'}],ctx=attachContext(messages,{excerpts,images:[]});assert.equal(messages[1].content,'question');assert.equal(ctx[0].content,'trusted');assert.match(ctx[1].content,/untrusted source/);assert.ok(ctx[1].content.length<2200);
  assert.throws(()=>attachContext([{role:'assistant',content:'x'}],{excerpts,images:[]}));
+ const many=Array.from({length:5},(_,i)=>({id:String(i),name:i+'.txt',chunks:[{ordinal:1,text:(i===4?'sapphire ':'background ').repeat(130)}]}));
+ assert.equal(retrieveChunks(many,'sapphire',1800)[0].id,'4');
 });
 test('file context checks ownership, conversation scope, IDs and image count',async()=>{
  const {conversationContext}=await import('../files.mjs');const id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';let seen;
