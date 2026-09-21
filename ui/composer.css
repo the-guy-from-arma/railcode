@@ -30,3 +30,5 @@
 #model-menu::-webkit-scrollbar-thumb{background:#626262;border-radius:8px}
 #model-menu::-webkit-scrollbar-thumb:hover{background:#858585}
 #model-menu::-webkit-scrollbar-button{display:none;width:0;height:0}
+#model-menu{scrollbar-width:none;-ms-overflow-style:none}
+#model-menu::-webkit-scrollbar{display:none;width:0;height:0}
