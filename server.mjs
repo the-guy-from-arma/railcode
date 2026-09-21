@@ -1,3 +1,4 @@
+import {voiceGateway} from './voice-gateway.mjs';
 import {railwayMonitor} from './railway-monitor.mjs';
 import {usageMeter} from './usage-meter.mjs';
 import http from 'node:http';
@@ -17,6 +18,8 @@ const models=modelManager(upstream);
 const backends=JSON.parse(process.env.MODEL_BACKENDS||'{}');
 const db=process.env.DATABASE_URL?await accounts(process.env.DATABASE_URL):null;
 const buildVersion=db?await db.buildVersion(process.env.RAILWAY_GIT_COMMIT_SHA):'0.0.0003';
+const voice=voiceGateway({db});
+const backendKeys=JSON.parse(process.env.MODEL_BACKEND_KEYS||'{}');
 const approved=JSON.parse(process.env.PUBLIC_MODELS||'[]');
 const monitor=railwayMonitor();
 const userActive=new Set();let authActive=0;
@@ -26,8 +29,8 @@ async function lockedModels(){return new Set([...forcedLocks,...(db?await db.loc
 const threads=await cpuThreads();const capacity=Number(process.env.MAX_CONCURRENT_CHATS)||Math.max(2,2*(Object.keys(backends).length+1));console.log('Inference CPU threads:',threads,'gateway concurrency:',capacity);
 const releaseDir=process.env.RELEASE_DIR||'/data/releases';let uploading=false;
 async function json(req,max=2000000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw Object.assign(Error('Request too large'),{status:413});}try{return JSON.parse(body);}catch{throw Object.assign(Error('Invalid JSON'),{status:400});}}
-async function remote(backend,route,body,signal){if(!Object.hasOwn(backends,backend))throw Error('Unknown model server');const r=await fetch(backends[backend]+route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:signal||AbortSignal.timeout(15000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Model server unavailable');return v;}
-const assets={'/development.js':['ui/development.js','text/javascript'],'/composer.css':['ui/composer.css','text/css'],'/composer.js':['ui/composer.js','text/javascript'],'/mobile.css':['ui/mobile.css','text/css'],'/mobile.js':['ui/mobile.js','text/javascript'],'/pwa.js':['ui/pwa.js','text/javascript'],'/sw.js':['ui/sw.js','text/javascript'],'/manifest.webmanifest':['ui/manifest.webmanifest','application/manifest+json'],'/offline.html':['ui/offline.html','text/html'],'/icon-192.png':['ui/icon-192.png','image/png'],'/icon-512.png':['ui/icon-512.png','image/png'],'/dashboard.js':['ui/dashboard.js','text/javascript'],'/usage.js':['ui/usage.js','text/javascript'],'/admin':['ui/admin.html','text/html'],'/admin.js':['ui/admin.js','text/javascript'],'/admin.css':['ui/admin.css','text/css'],'/account-reset.js':['ui/account-reset.js','text/javascript'],'/tb-emblem.svg':['ui/tb-emblem.svg','image/svg+xml'],'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/stream.js':['ui/stream.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
+async function remote(backend,route,body,signal){if(!Object.hasOwn(backends,backend))throw Error('Unknown model server');const r=await fetch(backends[backend]+route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+(backendKeys[backend]||key),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:signal||AbortSignal.timeout(15000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Model server unavailable');return v;}
+const assets={'/voice.js':['ui/voice.js','text/javascript'],'/voice.css':['ui/voice.css','text/css'],'/audio-capture.js':['ui/audio-capture.js','text/javascript'],'/development.js':['ui/development.js','text/javascript'],'/composer.css':['ui/composer.css','text/css'],'/composer.js':['ui/composer.js','text/javascript'],'/mobile.css':['ui/mobile.css','text/css'],'/mobile.js':['ui/mobile.js','text/javascript'],'/pwa.js':['ui/pwa.js','text/javascript'],'/sw.js':['ui/sw.js','text/javascript'],'/manifest.webmanifest':['ui/manifest.webmanifest','application/manifest+json'],'/offline.html':['ui/offline.html','text/html'],'/icon-192.png':['ui/icon-192.png','image/png'],'/icon-512.png':['ui/icon-512.png','image/png'],'/dashboard.js':['ui/dashboard.js','text/javascript'],'/usage.js':['ui/usage.js','text/javascript'],'/admin':['ui/admin.html','text/html'],'/admin.js':['ui/admin.js','text/javascript'],'/admin.css':['ui/admin.css','text/css'],'/account-reset.js':['ui/account-reset.js','text/javascript'],'/tb-emblem.svg':['ui/tb-emblem.svg','image/svg+xml'],'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/stream.js':['ui/stream.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
 let active=0;
 http.createServer(async(req,res)=>{
  const send=(code,v)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(v));};
@@ -82,6 +85,7 @@ http.createServer(async(req,res)=>{
   }
   const user=admin?null:await db?.user(session);
   if(!admin&&!user)return send(401,{error:'Sign in to your free ThunderLink AI account.'});
+  if(url.pathname.startsWith('/api/voice/'))return await voice({req,res,url,user,send});
   if(url.pathname.startsWith('/api/admin/'))return await adminRoute({req,url,send,json,db,user,internal:admin,approved,cancel,monitor,runtime:()=>({active,capacity,uptime:Math.floor(process.uptime())})});
   if(req.method==='GET'&&url.pathname==='/api/usage'){if(!user)return send(403,{error:'User account required'});return send(200,await db.usage(user));}
   if(url.pathname.startsWith('/api/conversations')){
@@ -124,7 +128,7 @@ http.createServer(async(req,res)=>{
   let requestId,lastProgress=0,progress=Promise.resolve();const started=Date.now(),meter=usageMeter(response=>{if(requestId&&Date.now()-lastProgress>2000){lastProgress=Date.now();progress=progress.then(()=>db.progressRequest(requestId,response)).catch(()=>{});}});
   try{
   if(user){const currentUser=await db.user(session);if(!currentUser)return send(401,{error:'Please sign in again.'});if((await lockedModels()).has(input.model)||!roleCanUse(currentUser,input.model,await db.modelAccess()))return send(403,{error:'Model access changed. Choose another model.'});if(!await db.consumeChat(user,await db.roleLimit(currentUser)))return send(429,{error:'Your fair-use request allowance is used up. Check your usage panel for the reset time.'});requestId=await db.beginRequest(user,input);}
-  if(typeof input.model==='string'&&input.model.includes('::')){const [backend,model]=input.model.split('::');if(!Object.hasOwn(backends,backend))return send(400,{error:'Unknown model server'});const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(600000)]);if(input.stream===true)return await streamResponse(res,()=>fetch(backends[backend]+'/api/chat',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({...input,model}),signal}),signal,meter);const result=await remote(backend,'/api/chat',{...input,model},signal);meter.event(result);return send(200,result);}
+  if(typeof input.model==='string'&&input.model.includes('::')){const [backend,model]=input.model.split('::');if(!Object.hasOwn(backends,backend))return send(400,{error:'Unknown model server'});const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(600000)]);if(input.stream===true)return await streamResponse(res,()=>fetch(backends[backend]+'/api/chat',{method:'POST',headers:{Authorization:'Bearer '+(backendKeys[backend]||key),'Content-Type':'application/json'},body:JSON.stringify({...input,model}),signal}),signal,meter);const result=await remote(backend,'/api/chat',{...input,model},signal);meter.event(result);return send(200,result);}
   if(!validModel(input.model))return send(400,{error:'Invalid model name'});
   const installed=await models.installed();if(!installed.models.some(m=>m.name===input.model||m.name===input.model+':latest'))return send(400,{error:'This model is not ready yet. Please choose another model.'});
   
