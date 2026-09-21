@@ -7,12 +7,14 @@ An original desktop coding agent inspired by the Codex layout. Ollama and model 
 - Windows Electron desktop app and matching browser chat interface.
 - Project folder selection, task history, model connection settings, file listing and reading, reviewed file writes, and reviewed shell commands.
 - A multi-step Ollama tool-calling loop, cancellation between tool steps, and a 30-step limit.
+- Model manager: list installed models, install Ollama names or public Hugging Face GGUF repositories, search Hugging Face, track downloads, and select the active model.
+- Hugging Face Hub Python SDK, `hf` CLI, and Xet download support installed in the Railway container; cache persisted at `/data/huggingface`. Public GGUF inference uses Ollama's native Hugging Face integration. Other model formats and gated repositories are not automatically supported.
 - HTTPS gateway with bearer authentication. Ollama listens only on the container loopback interface.
 - Docker and Railway deployment configuration. Models persist on a volume mounted at `/data`.
 
 ## Railway
 
-Connect this repository's `main` branch to a Railway service. Add a volume at `/data`. Set `ACCESS_KEY` to a random secret of at least 24 characters. Set `MODEL=qwen3:8b` (default); the first boot downloads the model. Generate an HTTPS domain using port 8080. The gateway is healthy while model download is in progress; inference is ready after the download completes in the logs. CPU inference may be slow. Railway resource usage is paid, even though model inference has no token-based API charge.
+Connect this repository's `main` branch to a Railway service. Add a volume at `/data`. Set `ACCESS_KEY` to a random secret of at least 24 characters. Set `MODEL=qwen3:4b` (default); the first boot downloads the model. Generate an HTTPS domain using port 8080. The gateway is healthy while model download is in progress; inference is ready after the download completes in the logs. CPU inference may be slow. Railway resource usage is paid, even though model inference has no token-based API charge.
 
 ## Desktop development
 
