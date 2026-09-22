@@ -18,7 +18,8 @@ export function oauthProvider({secret,save,redirectUrl,state,interactive=false})
 }
 
 // Each connection is owner-scoped before reaching this adapter. Credentials stay server-side.
-export async function personalMcp(row,{secret={},provider,signal=AbortSignal.timeout(90000),discover=false,authorizationCode,authorizationIssuer,fetcher=connectionFetch}={}){
+export async function personalMcp(row,{secret={},provider,signal=AbortSignal.timeout(90000),discover=false,namespace='service1',authorizationCode,authorizationIssuer,fetcher=connectionFetch}={}){
+ if(!/^service[1-3]$/.test(namespace))throw connectionError('Invalid task connection namespace.');
  // SDK schema callbacks are synchronous. Validate both input and structured
  // output in our bounded worker below instead of its main-thread validator.
  const endpoint=new URL(row.url),client=new Client({name:'thunderlink-ai',version:'1.0.0'},{jsonSchemaValidator:{getValidator:()=>value=>({valid:true,data:value})}});
@@ -37,7 +38,7 @@ export async function personalMcp(row,{secret={},provider,signal=AbortSignal.tim
    for(const t of result.tools){
     if(catalog.length>=100)throw connectionError('This server exposes more than 100 tools. Use a smaller tool set.');
     if(!/^[a-zA-Z0-9_-]{1,48}$/.test(t.name)||JSON.stringify(t.inputSchema).length>12000||JSON.stringify(t.outputSchema||{}).length>12000)continue;
-    const name='c'+row.id.replaceAll('-','').slice(0,12)+'__'+t.name;
+    const name=namespace+'__'+t.name;
     if(name.length>64||catalog.some(x=>x.name===t.name))continue;
     const description=String(t.description||t.name).slice(0,1000);
     catalog.push({name:t.name,description,readOnly:t.annotations?.readOnlyHint===true});
