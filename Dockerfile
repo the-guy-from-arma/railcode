@@ -25,3 +25,5 @@ EXPOSE 8080
 ENTRYPOINT ["/usr/bin/tini", "--", "/app/start.sh"]
 
 COPY knowledge/catalog.json ./knowledge/catalog.json
+
+COPY legal-models.mjs ./

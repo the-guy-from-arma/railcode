@@ -1,4 +1,5 @@
 import {validRole} from './operations-store.mjs';
+import {legalPreview} from './legal-models.mjs';
 export const adminIds=new Set((process.env.ADMIN_USER_IDS||'').split(',').map(s=>s.trim()).filter(Boolean));
 export const adminLogin=(process.env.ADMIN_LOGIN_EMAIL||'').trim().toLowerCase();
 export const isAdmin=user=>!!user&&adminIds.has(user.id);
@@ -6,7 +7,7 @@ export const canUseAgents=user=>!!user&&(isAdmin(user)||['dev','developer'].incl
 export const publicUser=user=>user?{id:user.id,email:user.email,role:user.role||'member',isAdmin:isAdmin(user),canUseAgents:canUseAgents(user),passwordManagedByRailway:!!process.env.ADMIN_PASSWORD&&isAdmin(user)&&user.email===adminLogin,...(user.suspended!==undefined?{suspended:user.suspended,created_at:user.created_at}:{})}:null;
 export const validEmail=email=>typeof email==='string'&&email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 export const forcedLocks=new Set((process.env.LOCKED_MODELS||'').split(',').map(s=>s.trim()).filter(Boolean));
-export const roleCanUse=(user,model,access)=>isAdmin(user)||!access.has(model)||access.get(model).includes(user?.role||'member');
+export const roleCanUse=(user,model,access)=>(!legalPreview(model)||canUseAgents(user))&&(isAdmin(user)||!access.has(model)||access.get(model).includes(user?.role||'member'));
 export async function adminRoute({req,url,send,json,db,user,internal,approved,cancel,monitor,runtime}){
  if(!internal&&!isAdmin(user))return send(403,{error:'Administrator access required'});
  if(!db)return send(503,{error:'Account database unavailable'});
