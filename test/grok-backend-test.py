@@ -20,6 +20,7 @@ class BackendTests(unittest.TestCase):
             self.assertEqual(e.exception.code,401)
             with patch.object(backend,'model_file',return_value=Path('/fixture')):
                 with request('/api/tags') as response:self.assertEqual(json.load(response)['models'][0]['name'],'grok-1')
+                with request('/api/models') as response:self.assertEqual(json.load(response)['models'][0]['name'],'grok-1')
             with patch.object(backend,'begin_load') as load:
                 with self.assertRaises(urllib.error.HTTPError) as e:request('/api/chat',{'model':'grok-1','messages':[{'role':'user','content':'Hello'}]})
                 self.assertEqual(e.exception.code,503);load.assert_called_once()

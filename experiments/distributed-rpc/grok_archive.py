@@ -69,32 +69,36 @@ def verify(files, nodes, key, report, restore_root=None):
         restore_root=Path(restore_root);restore_root.mkdir(parents=True,exist_ok=True)
         if shutil.disk_usage(restore_root).free<sum(f['size'] for f in files)+4*1024**3:
             raise ValueError('Insufficient space for complete checkpoint restoration')
-    for node in nodes:
-        req=urllib.request.Request(node['url']+'/chunk',headers={'Authorization':'Bearer '+key})
-        chunk_sha=hashlib.sha256();count=0
-        with urllib.request.urlopen(req,timeout=120) as response:
-            if int(response.headers['Content-Length'])!=node['bytes']:raise ValueError('Stored length mismatch')
-            while data:=response.read(1024**2):
-                count+=len(data)
-                if count>node['bytes']:raise ValueError('Oversized stored chunk')
-                chunk_sha.update(data)
-                cursor=0
-                while cursor<len(data):
-                    take=min(len(data)-cursor,files[file_index]['size']-file_bytes)
-                    if restore_root is not None:
-                        if output is None:output=(restore_root/(Path(files[file_index]['path']).name+'.partial')).open('wb')
-                        output.write(data[cursor:cursor+take])
-                    file_sha.update(data[cursor:cursor+take]);file_bytes+=take;cursor+=take
-                    if file_bytes==files[file_index]['size']:
-                        if output is not None:output.close();output=None
-                        if file_sha.hexdigest()!=files[file_index]['sha256']:raise ValueError('Reassembled checkpoint checksum mismatch')
+    try:
+        for node in nodes:
+            req=urllib.request.Request(node['url']+'/chunk',headers={'Authorization':'Bearer '+key})
+            chunk_sha=hashlib.sha256();count=0
+            with urllib.request.urlopen(req,timeout=120) as response:
+                if int(response.headers['Content-Length'])!=node['bytes']:raise ValueError('Stored length mismatch')
+                while data:=response.read(1024**2):
+                    count+=len(data)
+                    if count>node['bytes']:raise ValueError('Oversized stored chunk')
+                    chunk_sha.update(data)
+                    cursor=0
+                    while cursor<len(data):
+                        take=min(len(data)-cursor,files[file_index]['size']-file_bytes)
                         if restore_root is not None:
-                            destination=restore_root/Path(files[file_index]['path']).name
-                            (restore_root/(destination.name+'.partial')).replace(destination)
-                        verified.append(files[file_index]['path']);file_index+=1;file_bytes=0;file_sha=hashlib.sha256()
-        if count!=node['bytes'] or chunk_sha.hexdigest()!=node['sha256']:raise ValueError('Stored slice checksum mismatch')
-        report({'state':'verifying','verifiedFiles':len(verified),'verifiedSlices':node['index']+1})
-    if len(verified)!=len(files) or file_bytes:raise ValueError('Incomplete checkpoint archive')
+                            if output is None:output=(restore_root/(Path(files[file_index]['path']).name+'.partial')).open('wb')
+                            output.write(data[cursor:cursor+take])
+                        file_sha.update(data[cursor:cursor+take]);file_bytes+=take;cursor+=take
+                        if file_bytes==files[file_index]['size']:
+                            if output is not None:output.close();output=None
+                            if file_sha.hexdigest()!=files[file_index]['sha256']:raise ValueError('Reassembled checkpoint checksum mismatch')
+                            if restore_root is not None:
+                                destination=restore_root/Path(files[file_index]['path']).name
+                                (restore_root/(destination.name+'.partial')).replace(destination)
+                            verified.append(files[file_index]['path']);file_index+=1;file_bytes=0;file_sha=hashlib.sha256()
+            if count!=node['bytes'] or chunk_sha.hexdigest()!=node['sha256']:raise ValueError('Stored slice checksum mismatch')
+            report({'state':'verifying','verifiedFiles':len(verified),'verifiedSlices':node['index']+1})
+        if len(verified)!=len(files) or file_bytes:raise ValueError('Incomplete checkpoint archive')
+    finally:
+        if output is not None:output.close()
+
     return verified
 
 if __name__=='__main__':

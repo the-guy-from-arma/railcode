@@ -72,7 +72,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path=='/health':return self.answer(200,{'ok':True,'status':state['status']})
         if not self.authorized():return self.answer(401,{'error':'Unauthorized'})
-        if self.path=='/api/tags':
+        if self.path in ('/api/tags','/api/models'):
             try:model_file()
             except Exception:return self.answer(200,{'models':[]})
             return self.answer(200,{'models':[{'name':MODEL,'model':MODEL,'size':65270868992,'details':{'family':'grok','parameter_size':'314B','quantization_level':'IQ1_S'}}]})
@@ -94,7 +94,8 @@ class Handler(BaseHTTPRequestHandler):
             options=body.get('options',{})
             if not isinstance(options,dict):raise ValueError('Invalid options')
             limit=options.get('num_predict',64)
-            if type(limit) is not int or not 1<=limit<=128:raise ValueError('num_predict must be between 1 and 128')
+            if type(limit) is not int or limit<1:raise ValueError('num_predict must be a positive integer')
+            limit=min(limit,128)
             if state['status']!='ready' or not process or process.poll() is not None:
                 begin_load();return self.answer(503,{'error':'Cataclysm is warming up. Please retry when its status is ready.'})
             if not chat.acquire(False):return self.answer(429,{'error':'Cataclysm is handling another request'})
