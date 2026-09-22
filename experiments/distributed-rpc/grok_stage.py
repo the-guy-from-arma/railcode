@@ -97,9 +97,12 @@ def infer():
         log = Path('/data/grok-inference.log')
         process = control.spawn(['llama-server', '-m', str(ROOT / Path(MANIFEST['files'][0]['path']).name),
             '--host', '127.0.0.1', '--port', '8081', '-c', '512', '-t', '2', '-tb', '2',
-            '--parallel', '1', '--no-warmup', '--no-mmap', '--rpc', ','.join(f'127.0.0.1:{52001+i}' for i in range(9)),
-            '--device', ','.join(f'RPC{i}' for i in range(9)), '--tensor-split', ','.join(['1'] * 9),
-            '--split-mode', 'layer', '-ngl', '99'], log)
+            '--parallel', '1', '--no-warmup', '--no-mmap', '--no-repack', '-b', '32', '-ub', '16',
+            '--rpc', ','.join(f'127.0.0.1:{52001+i}' for i in range(9)),
+            '--device', ','.join(f'RPC{i}' for i in range(9)), '--tensor-split', '6,7,7,7,7,7,7,6,6',
+            # First four blocks stay on the coordinator. The heavier first eight
+            # blocks need an unequal split: no worker exceeds 6.9 GB of weights.
+            '--split-mode', 'layer', '-ngl', '60'], log)
         start = time.monotonic()
         while True:
             if process.poll() is not None:

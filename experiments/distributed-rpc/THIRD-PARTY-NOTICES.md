@@ -9,3 +9,11 @@ Qwen2.5-0.5B-Instruct-GGUF: Qwen / Alibaba Cloud, Apache-2.0,
 https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF .
 The test downloads the published Q8_0 checkpoint without modifying its weights.
 Python and Debian runtime packages retain their bundled notices and licences.
+
+Grok trial: xAI Grok-1 weights (Apache-2.0), converted/quantized by Arki05
+into GGUF IQ1_S (Apache-2.0). The immutable revision and published checksums
+are recorded in grok-manifest.json. These are community-quantized original
+Grok-1 base weights, not a current xAI hosted product or Thunder Buddies-trained
+foundation checkpoint. Download occurs only on Railway.
+https://huggingface.co/xai-org/grok-1
+https://huggingface.co/Arki05/Grok-1-GGUF
