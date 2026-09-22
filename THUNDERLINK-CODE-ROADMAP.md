@@ -6,8 +6,8 @@ The owner now authorizes a Windows desktop product. This supersedes the earlier 
 | --- | --- | --- |
 | 1 Foundation | Packaged executable: real files, terminal, Git, auth and session restoration | Foundation verified on development Windows machine; unsigned portable built |
 | 2 Coding agent | Ask/Plan/Code/Review, guarded tools, approved command, Stop, real model task | Foundation verified with hosted Thunder and packaged Windows approval flow |
-| 3 Review/Git | Agent-only checkpoints/revert preserving prior modifications; controlled Git writes | Pending |
-| 4 Intelligence | Bounded retrieval, project memory/instructions and diagnostics | Pending |
+| 3 Review/Git | Agent-only checkpoints/revert preserving prior modifications; controlled Git writes | Initial implementation verified; bounded text checkpoint coverage |
+| 4 Intelligence | Bounded retrieval, project memory/instructions and diagnostics | Initial implementation verified; JSON LSP and heuristic symbol index |
 | 5 Tasks | Two isolated real worktree tasks with durable state | Pending |
 | 6 Connections | Reuse personal MCP; issue-to-reviewable-local-code without unauthorized remote writes | Pending |
 | 7 Multimodal | Provenance, visual reference plus repository implementation, approved preview | Pending |
@@ -42,3 +42,23 @@ The packaged native Windows UI separately ran a real Thunder task on `work/code-
 The first Lightning planning attempts failed: one generated invalid tool arguments and another claimed validation incorrectly. Those were not counted as successful plans. Added one bounded inference correction attempt for malformed requests without loosening validation, and configured the existing Thunder/Tornado workers for desktop coding. Thunder passed full acceptance; Tornado passed tool-call schema probing only. Small-model quality and CPU cold-start latency remain limitations, not guarantees of general autonomous coding quality.
 
 The unsigned 0.2.0 portable was built and launched on Windows, preserving the real encrypted sign-in and both project sessions. `release/code/ThunderLink-Code.exe`: 110,531,342 bytes, SHA-256 `319f617f5f4e66016d9d4f9812f10bc03de313c3f24b22890ee599b600ac14f8`. Hosted inference commit `39b54dce33dcef3799a42f5a82cca7f2c531dd0c` is live; the initially reported Not found error was caused by the older deployment still serving during Railway's build queue. The updated desktop shows a plain connection message and Retry connection when unavailable. Checkpoints, agent-only revert, parallel tasks, full desktop MCP execution and signed distribution remain later phases.
+
+## Phase 3 development gate — 2026-09-21
+
+85 tests passed. Real Git fixtures verify staging literal filenames, unstaging, committing, history, branches and clean-tree switching. Durable checkpoints preserve pre-task content, including uncommitted user edits, and refuse revert after subsequent changes. Actual packaged Windows UI displayed the real Git diff; the TB emblem now composites cleanly without a black matte. The explicit side-by-side toggle disables Monaco's automatic narrow-panel inline fallback.
+
+Checkpoints cover eligible text files up to 1 MiB each, with bounded command snapshots (2,000 files / 16 MiB), 100 tasks and 64 MiB stored history. Binary/generated/protected files and changes outside the project are not recoverable through this mechanism. Commands still require explicit approval and are not OS-sandboxed. Interrupted checkpoint finalization blocks more writes and requires manual inspection. History UI shows commit metadata and file statistics; remote Git operations remain unavailable. Individual file reverts are conservative, not a whole-repository transactional rollback.
+
+## Phase 4 evidence — 2026-09-21
+
+92 automated tests pass. New tests cover a 355-file repository index, relevant symbol retrieval, framework/test detection, guidance and memory context, credential/ignored-file exclusion, actual JSON LSP errors and corrected diagnostics, and denied external schema requests. The actual RailCode repository indexed 181 eligible files without hitting its limits; a coding/checkpoint query located both implementation modules in 6,020 characters of context. The renderer/Main IPC narrows this further based on prompt size.
+
+The packaged Windows 0.4.0 build displayed the index, saved explicit project memory, opened a file from the index, and showed `diagnostics.json:1:11 · Value expected` from the actual bundled language server. Reloading corrected JSON cleared the Problems count. The clean TB emblem and welcome subtitle were visually checked.
+
+Real hosted acceptance used a disposable account plus an actual Git fixture (`work/code-live-wO1UgF`, outside the shipping tree). Ask explained subtraction, Plan identified the exact change and validation command without modifying files, and Code read current hashes, performed the approved edit and ran `node verify.cjs` successfully. The durable checkpoint then restored the original file. The account was deleted afterward. The first acceptance attempt answered from supplied context without a read tool and included an incorrect numerical example; it was not counted as a pass. The updated acceptance checks evaluate correctness rather than requiring redundant reads when the relevant source is already supplied. Small-model answer quality remains a limitation.
+
+The initial Phase 4 scope is bounded lexical/symbol retrieval and explicit project memory, not a full semantic database. Dependency/framework/script discovery currently uses package.json. JSON is the first actual LSP integration; other languages have syntax highlighting and heuristic indexing but no connected semantic language server. Signed installer, secure updates and clean-machine certification remain Phase 10.
+
+Final review additionally verifies staging files inside new directories and binds diff rendering to the current selection, so stale asynchronous reads cannot replace a newer file selection.
+
+Packaged unsigned Windows x64 portable 0.4.0: `release/code/ThunderLink-Code.exe`, 110,736,418 bytes, SHA-256 `1150b58a8efb69f7067889dc61b038531a76d17fff4fec2e568d7d452d923f33`. The application archive contains the JSON LSP adapter and bundled dependency license notices. The portable launch restored the existing encrypted sign-in and project sessions. Phase 2 executable is retained at `release/code/phase2/ThunderLink-Code.exe`.

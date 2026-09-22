@@ -41,7 +41,7 @@ async function runCommand(workspace,command,timeoutSeconds,signal){
   child.on('error',e=>{cleanup();reject(e);});child.on('close',(exitCode,exitSignal)=>{cleanup();stdout+=decoders.stdout.end();stderr+=decoders.stderr.end();resolve({exitCode,signal:exitSignal,reason,stdout:bounded(stdout),stderr:bounded(stderr),...(terminationWarning?{terminationWarning}:{}),isError:exitCode!==0||!!reason});});
  });
 }
-async function projectTools({workspace,mode,signal,approve,dirty=()=>false,onChange=async()=>{}}){
+async function projectTools({workspace,mode,signal,approve,dirty=()=>false,checkpoint,onChange=async()=>{}}){
  const {toolsForMode,validateCodeArgs}=await import('./shared/code-protocol.mjs');
  const checked=async name=>publicFile(await workspace.read(name));
  const mutation=async(args,action,detail,execute)=>{
@@ -49,7 +49,7 @@ async function projectTools({workspace,mode,signal,approve,dirty=()=>false,onCha
   signal.throwIfAborted();if(dirty(args.path)||args.to&&dirty(args.to))throw Error('Save or close the unsaved editor draft before an agent changes this file');
   await approve({action,path:args.path,...detail});signal.throwIfAborted();
   if(dirty(args.path)||args.to&&dirty(args.to))throw Error('An editor draft changed while approval was pending');
-  const result=await execute();await onChange(args.path);return result;
+  const result=await (checkpoint?checkpoint([args.path,...(args.to?[args.to]:[])],execute):execute());await onChange(args.path);return result;
  };
  const handlers={
   list_directory:a=>workspace.list(a.path||'.'),
@@ -63,7 +63,7 @@ async function projectTools({workspace,mode,signal,approve,dirty=()=>false,onCha
   async apply_patch(a){const f=await checked(a.path);if(f.hash!==a.expected_hash)throw Error('File changed; read it again');const after=applyUnified(f.content,a.patch);if(redact(after)!==after)throw Error('Do not write credentials through a model task');return mutation(a,'Apply patch',{before:f.content,after},async()=>{const r=await workspace.save(a.path,after,f.hash);return {path:r.path,hash:r.hash};});},
   async rename_file(a){const f=await checked(a.path);if(f.hash!==a.expected_hash)throw Error('File changed; read it again');await workspace.resolve(a.to,{missing:true});return mutation(a,'Rename file',{to:a.to},async()=>{await workspace.rename(a.path,a.to,f.hash);return {renamed:true,to:a.to};});},
   async delete_file(a){const f=await checked(a.path);if(f.hash!==a.expected_hash)throw Error('File changed; read it again');return mutation(a,'Delete file',{before:f.content},async()=>({deleted:await workspace.remove(a.path,f.hash)}));},
-  async run_command(a){if(dirty())throw Error('Save your editor drafts before running a validation command');await approve({action:'Run PowerShell command',command:a.command,timeoutSeconds:a.timeout_seconds||60,warning:'This command runs with your Windows permissions. It can access files and networks outside the project.'});signal.throwIfAborted();if(dirty())throw Error('An editor draft changed while approval was pending');try{return await runCommand(workspace,a.command,a.timeout_seconds||60,signal);}finally{await onChange('.');}}
+  async run_command(a){if(dirty())throw Error('Save your editor drafts before running a validation command');await approve({action:'Run PowerShell command',command:a.command,timeoutSeconds:a.timeout_seconds||60,warning:'This command runs with your Windows permissions. It can access files and networks outside the project.'});signal.throwIfAborted();if(dirty())throw Error('An editor draft changed while approval was pending');try{const execute=()=>runCommand(workspace,a.command,a.timeout_seconds||60,signal);return await (checkpoint?checkpoint(null,execute):execute());}finally{await onChange('.');}}
  };
  return toolsForMode(mode).map(tool=>({...tool,async call(args){signal.throwIfAborted();validateCodeArgs(tool.name,args,mode);try{const value=await handlers[tool.name](args),serialized=JSON.stringify(value);return serialized.length>16000?{truncated:true,summary:bounded(serialized,14000)}:value;}catch(e){if(signal.aborted)throw e;return {isError:true,error:bounded(e.message,500)};}}}));
 }

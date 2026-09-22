@@ -61,3 +61,13 @@ Read upstream README, available package metadata and LICENSE files on 2026-09-21
 | Ropcode | Search did not establish an unambiguous repository | No reuse; do not guess a license |
 
 Actual editor/terminal dependencies are separately recorded in THIRD-PARTY-NOTICES.md. Reference review is not a full audit of every upstream repository or dependency.
+
+## Phase 3–4 implementation
+
+`checkpoints.cjs` stores durable pre-action state outside the repository, then records before/after text changes per coding task. The existing tool adapter wraps approved writes and commands; editor mutations and reviewed Git operations cannot run concurrently with a coding task. Reverts compare exact current hashes and preserve pre-task user contents and the Git index. Interrupted finalization fails closed. `git-review.cjs` uses fixed argument arrays, literal pathspecs, no-filter staging and single-use fingerprint-bound plans; the Electron main process supplies native confirmation. `renderer/review.js` uses bundled Monaco diff editors with task grouping and line counts.
+
+`intelligence.cjs` builds a bounded local index using Git's tracked/unignored inventory or guarded directory traversal. It persists metadata, caches for 60 seconds, ranks paths/symbols against the task and rereads selected context through credential checks. Memory reuses the atomic project state store. The context is ordinary untrusted task content, not higher-priority system instructions. Automatic dependency/framework detection initially covers package.json; symbols are heuristic.
+
+`lsp.cjs` launches only the bundled `json-lsp-server.cjs`, with a minimal environment and no shell. It implements bounded JSON-RPC framing, timeouts, serialized validation, at most 30 open documents and result limits. The upstream MIT JSON server receives no file/network schema services. Project paths are validated before didOpen/didChange; server-to-client requests cannot write files or fetch schemas. The renderer gets only bounded diagnostics, with no process control API. Additional language servers remain future work.
+
+No desktop-phase change requires a Railway deployment. The public AI website, model workers and existing account infrastructure retain their current contracts.
