@@ -120,7 +120,7 @@ class Handler(BaseHTTPRequestHandler):
     def send(self,code,data):
         body=json.dumps(data).encode();self.send_response(code);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
     def do_GET(self):
-        if self.path=='/health':return self.send(200,{'ok':True,'role':ROLE,'state':state['state']})
+        if self.path=='/health':return self.send(503 if state['state']=='failed' else 200,{'ok':state['state']!='failed','role':ROLE,'state':state['state']})
         if not hmac.compare_digest(self.headers.get('Authorization',''),'Bearer '+KEY):return self.send(401,{'error':'Unauthorized'})
         if self.path=='/metrics':return self.send(200,metrics())
         if self.path=='/status':return self.send(200,state)

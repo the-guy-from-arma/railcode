@@ -35,6 +35,12 @@ def stage():
             raise RuntimeError('Staging requires Railway and a mounted results volume')
         files = validate_manifest(MANIFEST)
         ROOT.mkdir(parents=True, exist_ok=True)
+        archive=Path('/data/grok-archive-manifest.json')
+        if archive.exists() and not any(ROOT.glob('*.gguf')):
+            from grok_archive import verify
+            control.state.update(state='restoring',totalBytes=sum(f['size'] for f in files))
+            verify(files,json.loads(archive.read_text()),control.KEY,
+                lambda progress:control.state.update(**{**progress,'state':'restoring'}),restore_root=ROOT)
         remaining = sum(f['size'] for f in files if not (ROOT / Path(f['path']).name).exists())
         available = shutil.disk_usage(ROOT).free
         if available < remaining + 4 * 1024**3:
