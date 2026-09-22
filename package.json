@@ -6,8 +6,13 @@
   "scripts": {
     "start": "electron .",
     "server": "node server.mjs",
-    "test": "node --test test/*.test.cjs",
-    "dist": "electron-builder --win portable"
+    "test": "node desktop/prepare-code.cjs && node --test test/*.test.cjs",
+    "dist": "electron-builder --win portable",
+    "code:prepare": "node desktop/prepare-code.cjs",
+    "code:test:terminal": "node desktop/code/verify-terminal.cjs",
+    "code:start": "node desktop/prepare-code.cjs && electron desktop/code",
+    "code:pack": "node desktop/prepare-code.cjs && electron-builder --config desktop/code-builder.json --win --dir --x64",
+    "code:dist": "node desktop/prepare-code.cjs && electron-builder --config desktop/code-builder.json --win portable --x64"
   },
   "devDependencies": {
     "electron": "^44.4.3",

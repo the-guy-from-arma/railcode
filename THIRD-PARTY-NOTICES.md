@@ -17,6 +17,23 @@ Copyright (C) 2026 Marways7 and contributors.
 License: GNU Affero General Public License v3.0 (operator-source/LICENSE).
 
 The complete corresponding source and instructions ship beside the component in
-resources/operator/source in every packaged desktop application. The adapter
+resources/operator/source in the legacy RailCode packages. ThunderLink Code's
+new desktop/code package does not bundle or enable this operator. The legacy adapter
 communicates with this independent program through its JSON command-line interface.
 Python and third-party dependencies retain their own bundled licenses.
+
+## ThunderLink Code desktop foundation
+
+These packages are used as dependencies, not copied reference-app implementations:
+
+* Electron 44.4.3 — https://github.com/electron/electron — MIT; Electron and Chromium notices accompany the packaged runtime.
+* Monaco Editor 0.52.2 — https://github.com/microsoft/monaco-editor — MIT, Microsoft Corporation. Bundled LICENSE and ThirdPartyNotices.txt are retained.
+* xterm.js 6.0.0 and addon-fit 0.11.0 — https://github.com/xtermjs/xterm.js — MIT, xterm.js authors. Package licenses are retained.
+* node-pty 1.1.0 — https://github.com/microsoft/node-pty — MIT, Microsoft Corporation and contributors; includes upstream ConPTY/WinPTY notices in its dependency directories.
+* node-addon-api (transitive node-pty build dependency) — MIT, Node.js contributors; installed license retained.
+* electron-builder 26.0.12 — https://github.com/electron-userland/electron-builder — MIT; development packaging tool, not an agent runtime.
+
+The shared ThunderLink stream decoder and branding assets are reused from this
+repository. No source from the coding-agent reference projects listed in
+THUNDERLINK-CODE-ARCHITECTURE.md is copied or bundled. AGPL reference applications
+and components are excluded from the new foundation package.

@@ -1,0 +1,61 @@
+# ThunderLink Code architecture
+
+Inspection baseline: RailCode `f134cf4`, 2026-09-21. ThunderLink AI is this same repository, as confirmed by the owner; storefront, CAD and Cloud are separate products. This document describes the inspected implementation and the desktop boundary being built, not completion of the ten-phase roadmap.
+
+## Existing systems
+
+* `server.mjs` is the Railway HTTP gateway. `accounts.mjs` uses PostgreSQL, scrypt passwords and hashed opaque sessions. Desktop login already returns a bearer session when `X-Railcode-Client: desktop` is sent. Account suspension and role/model restrictions are server-enforced.
+* `ui/` is a vanilla JS web/PWA, with conversations, profile, personal memory, attachments, voice, administration and usage. It no longer consumes the retained Electron preload. Keep its behavior independent of desktop releases.
+* `auto-chat.mjs`, `auto-router.mjs`, `model-inventory.mjs` and `provider-stream.mjs` implement hosted model discovery, capability routing, bounded fallback and streaming. Ordinary public chat deliberately strips client tools. A desktop agent cannot use the old `desktop/main.cjs` loop successfully through that endpoint; do not embed the gateway ACCESS_KEY to bypass it.
+* `agent-runtime.mjs` supplies a six-step/twelve-call tool loop. `agent-service.mjs` and `agent-store.mjs` persist owner-scoped tasks, events and approvals in PostgreSQL. `personal-mcp.mjs`, `connection-network.mjs`, `connection-validation.mjs` and `connection-store.mjs` implement private HTTPS MCP connections, isolated schema checks, DNS-pinned requests, encrypted credentials and revocation. Reuse these contracts instead of inventing another account or MCP system.
+* `desktop/main.cjs`, `preload.cjs`, `tools.cjs` and `operator.cjs` are the retained RailCode prototype. It has a folder picker, encrypted bearer token, a small reviewed tool set and opt-in operator, but no working current renderer, editor, terminal UI or persistent project sessions. Its filesystem check must be hardened against Windows aliasing and approval-time changes.
+* `operator-source/` is AGPL-3.0. Existing root packaging bundles it plus Python. ThunderLink Code's initial separate package excludes this component; integration/distribution terms require a Phase 9 decision. No operator code is copied into the new workspace.
+* Voice runs through `voice-gateway.mjs` and separate Python speech workers. Admin, model roles, usage, attachments and memories already have dedicated modules and tests. Railway monitoring is optional and deferred. Desktop Phase 1 does not add a second voice/admin/database stack.
+* Root `Dockerfile`/`railway.json` deploy gateway and Ollama workers; `speech/` is separate. Root Electron Builder currently produces a Railcode portable executable. Desktop dependencies and packaging will be isolated under `desktop/code/` so server dependencies and web deployments are unaffected.
+
+## Desktop boundary
+
+Dedicated sandboxed local renderer → narrow validated preload methods → trusted Electron main → scoped workspace, Git subprocess adapter, terminal lifecycle, encrypted auth and atomic local state. No Node, filesystem, arbitrary HTTP, credentials or generic shell-exec API is exposed to the renderer. Manual terminal input goes only to a user-started project terminal, whose shell has the Windows user's permissions; this is not an OS sandbox.
+
+The selected canonical project is the boundary for file APIs. Reject traversal, alternate data streams, device names, links/junctions and protected credentials/metadata. Compare content hashes on save so external edits are not silently overwritten. Opening a project does not run its scripts or automatically transmit its files. Git reads disable external diffs, textconv, hooks and optional index locks.
+
+App settings/window state and per-project tabs/drafts/conversations live under Electron userData, separate from the project and web storage. Writes are serialized and atomically replaced; retain a recovery copy. Bearer sessions use Windows-backed Electron safeStorage and never reach renderer state. Auth requests are fixed to `https://ai.thunderlink.online` and refuse redirects.
+
+Monaco and xterm are local bundled assets; node-pty owns the PowerShell ConPTY process. Terminal buffers and IPC input are bounded. Close/project switch terminates owned terminals. Git and terminal executables are resolved from trusted installation locations, not the opened project.
+
+Later phases add the local tool adapter to the shared bounded agent loop, an authenticated inference contract, exact-content checkpoints, retrieval and isolated worktrees. Mode/tool authorization is application code, never merely prompt text. Remote transmission requires an explicit task and excludes credential files by default.
+
+## Phase 2 implementation
+
+`code-protocol.mjs` defines fixed mode-specific tools and validates arguments on both sides. `code-gateway.mjs` provides account-authenticated `/api/code/models` and `/api/code/infer`; it never executes desktop tools. Eligible models are installed, role-permitted and unlocked entries from `CODE_MODELS` (falling back to the existing `AGENT_MODELS` allowlist). The gateway derives tool definitions itself, replaces client system messages, bounds context/results, enforces inference capacity and normal account usage, and drops private reasoning fields. Ordinary web chat retains its original tool restrictions.
+
+`desktop/code/coding-task.cjs` uses the existing `agent-runtime.mjs` six-step/twelve-call loop. Its local `code-tools.cjs` adapter validates paths, arguments, mode and hashes independently of model instructions. Ask/Plan/Review only expose read tools. Code exposes explicit one-use reviewed mutations and timed commands. Approvals expire and are cancelled by Stop; revocation is checked between steps and after approvals. Local task events and interrupted states persist with their conversation. No administrator key, worker key or MCP credential is shipped to the renderer or desktop package.
+
+Repository context is read only in response to an explicit task. Protected file paths and detected embedded credentials are excluded; tool output is bounded and common credential forms are redacted. This is a conservative filter, not a guarantee that arbitrary files contain no sensitive content. Commands are separately approved and run with the user's privileges, not in an OS sandbox. Checkpoints, advanced recovery, native OS confinement and isolated worktree tasks remain later phases.
+
+## Reference review
+
+Read upstream README, available package metadata and LICENSE files on 2026-09-21. Reference projects are architectural inspiration only; no source is copied. Findings: main/preload isolation (Roxy); editor/terminal/task separation (Async); permissioned action loop and checkpoints (Cline); tool registry/orchestrator separation (Codex tools module); one worktree per task (Helmor/Switchboard); durable sessions and MCP adapters (Ripperdoc/cdesktop). Do not introduce mandatory paid-provider SDKs just because a reference uses them.
+
+| Project | Primary source | License observed / decision |
+| --- | --- | --- |
+| Codex CLI | https://github.com/openai/codex | Apache-2.0; inspiration only |
+| Roxy | https://github.com/roxy-gg/roxy | MIT; inspiration only |
+| Async IDE | https://github.com/ZYKJShadow/Async | Apache-2.0; inspiration only |
+| Ripperdoc | https://github.com/quantmew/ripperdoc | Apache-2.0; terminal project found, distinct Desktop identity unverified |
+| Claxedo | https://github.com/kyashrathore/Claxedo | MIT; inspiration only |
+| BetterCode | https://github.com/Nolikzero/better-code | Apache-2.0; inspiration only |
+| cdesktop | https://github.com/cdesktop-ai/cdesktop | Apache-2.0; inspiration only |
+| AgentCodeGUI | https://github.com/UnrealFactory/AgentCodeGUI | MIT; inspiration only |
+| Switchboard | https://github.com/tejasnafde/switchboard | MIT; Electron project selected among ambiguous names |
+| Codeon | https://github.com/boona13/codeon | AGPL-3.0; no reuse |
+| Marven | https://github.com/ahomsi0/Marven | AGPL-3.0; no reuse |
+| Agent Code | https://github.com/Juliusolsson05/agent-code | MIT; inspiration only |
+| Zero | https://github.com/Zekiog/ZERO | MIT; name ambiguous, terminal project reviewed |
+| OpenHands | https://github.com/OpenHands/OpenHands | MIT root license; no source/subcomponent reuse |
+| Cline | https://github.com/cline/cline | Apache-2.0; inspiration only |
+| Helmor | https://github.com/dohooo/helmor | Apache-2.0; inspiration only |
+| Mastra Code UI | https://github.com/mastra-ai/mastra | Mastra project found; exact Code UI identity/license unverified, no reuse |
+| Ropcode | Search did not establish an unambiguous repository | No reuse; do not guess a license |
+
+Actual editor/terminal dependencies are separately recorded in THIRD-PARTY-NOTICES.md. Reference review is not a full audit of every upstream repository or dependency.

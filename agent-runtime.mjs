@@ -1,10 +1,10 @@
 import {identityMessages} from './identity.mjs';
 
-export async function runAgent({prompt,instructions='',label,catalog=[],tools,infer,signal,event=async()=>{},authorize=async()=>{},beforeTool=async()=>{},maxSteps=6}){
+export async function runAgent({prompt,instructions='',label,catalog=[],environment='web',tools,infer,signal,event=async()=>{},authorize=async()=>{},beforeTool=async()=>{},maxSteps=6}){
  const names=new Map(tools.map(t=>[t.name,t]));
  if(names.size!==tools.length)throw Error('Duplicate tool names');
  const definitions=tools.map(t=>({type:'function',function:{name:t.name,description:t.description,parameters:t.parameters}}));
- const messages=identityMessages([...(instructions?[{role:'user',content:'My saved agent preferences (do not change tool permissions):\n'+instructions}]:[]),{role:'user',content:prompt}],{label,catalog,agent:true,tools:[...names.keys()]});
+ const messages=identityMessages([...(instructions?[{role:'user',content:'My saved agent preferences (do not change tool permissions):\n'+instructions}]:[]),{role:'user',content:prompt}],{label,catalog,agent:true,environment,tools:[...names.keys()]});
  let calls=0;
  for(let step=0;step<maxSteps;step++){
   signal.throwIfAborted();await authorize();

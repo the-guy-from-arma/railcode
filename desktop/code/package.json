@@ -1,0 +1,14 @@
+{
+  "name": "thunderlink-code",
+  "version": "0.2.0",
+  "private": true,
+  "description": "ThunderLink Code — project development by Thunder Buddies Studios",
+  "author": "Thunder Buddies Studios",
+  "main": "main.cjs",
+  "dependencies": {
+    "@xterm/xterm": "6.0.0",
+    "@xterm/addon-fit": "0.11.0",
+    "monaco-editor": "0.52.2",
+    "node-pty": "1.1.0"
+  }
+}

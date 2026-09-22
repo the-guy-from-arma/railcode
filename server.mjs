@@ -7,6 +7,7 @@ import {autoChat} from './auto-chat.mjs';
 import {validateProfile,personalize} from './profile.mjs';
 import {connectionsAPI} from './connections-api.mjs';
 import {agentService} from './agent-service.mjs';
+import {codeGateway} from './code-gateway.mjs';
 import {identityMessages,IDENTITY_MARKER} from './identity.mjs';
 import {guestGateway} from './guest.mjs';
 import {chatRuns} from './chat-runs.mjs';
@@ -50,17 +51,20 @@ const auto=autoChat({db,approved,inventory,lockedModels,runs,capacity,fetchRespo
 }});
 const guest=guestGateway({db,key,approved,backends,backendKeys,runs,capacity,lockedModels,hash:digest});
 const personal=connectionsAPI({db,encryptionKey:process.env.CONNECTIONS_ENCRYPTION_KEY||createHash('sha256').update('thunderlink-connections-root:'+key).digest('hex'),origin:'https://ai.thunderlink.online'});
-const agents=agentService({db,approved,lockedModels,modelCatalog,personal,infer:async(model,{messages,tools,signal},owner)=>{
- if(runs.size>=capacity)throw Error('Inference capacity reached');
- if(!await db.consumeChat(owner,await db.roleLimit(owner)))throw Error('Daily request limit reached');
- const run=runs.start(owner.id,model,'agent:'+owner.id),meter=usageMeter(),started=Date.now();let requestId;signal=AbortSignal.any([signal,run.controller.signal]);try{
+async function inferAgent(model,{messages,tools,signal},owner,scope='agent:'+owner.id){
+ if(runs.size>=capacity)throw Object.assign(Error('Inference capacity reached'),{status:429});
+ if(runs.has(scope))throw Object.assign(Error('An inference is already running'),{status:409});
+ const run=runs.start(owner.id,model,scope),meter=usageMeter(),started=Date.now();let requestId;signal=AbortSignal.any([signal,run.controller.signal]);try{
+  if(!await db.consumeChat(owner,await db.roleLimit(owner)))throw Object.assign(Error('Daily request limit reached'),{status:429});
   requestId=await db.beginRequest(owner,{model,messages});
   let result;
   if(model.includes('::')){const [backend,id]=model.split('::');result=await remote(backend,'/api/chat',{model:id,messages,tools,stream:false},signal);}
   else{const r=await fetch(upstream+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model,messages,tools,stream:false,think:false,options:{...budget,num_thread:threads,num_predict:2048}}),signal});if(!r.ok)throw Error('Agent model unavailable');result=await r.json();}
   meter.event(result);return result;
  }catch(e){meter.event({error:true});throw e;}finally{run.release();if(requestId)await db.finishRequest(requestId,{...meter.result(signal.aborted),durationMs:Date.now()-started});}
-}});
+}
+const agents=agentService({db,approved,lockedModels,modelCatalog,personal,infer:inferAgent});
+const coding=codeGateway({db,approved,inventory,lockedModels,infer:inferAgent});
 const releaseDir=process.env.RELEASE_DIR||'/data/releases';let uploading=false;
 async function json(req,max=2000000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw Object.assign(Error('Request too large'),{status:413});}try{return JSON.parse(body);}catch{throw Object.assign(Error('Invalid JSON'),{status:400});}}
 async function remote(backend,route,body,signal){if(!Object.hasOwn(backends,backend))throw Error('Unknown model server');const r=await fetch(backends[backend]+route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+(backendKeys[backend]||key),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:signal||AbortSignal.timeout(15000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Model server unavailable');return v;}
@@ -131,6 +135,7 @@ http.createServer(async(req,res)=>{
    return send(405,{error:'Method not allowed'});
   }
   if(url.pathname.startsWith('/api/agents'))return await agents({req,url,user,send,json});
+  if(url.pathname.startsWith('/api/code/'))return await coding({req,res,url,user,session,send,json});
   if(url.pathname.startsWith('/api/voice/'))return await voice({req,res,url,user,send});
   if(url.pathname.startsWith('/api/admin/'))return await adminRoute({req,url,send,json,db,user,internal:admin,approved,cancel,monitor,runtime:()=>({active:runs.size,capacity,uptime:Math.floor(process.uptime())})});
   if(req.method==='GET'&&url.pathname==='/api/usage'){if(!user)return send(403,{error:'User account required'});return send(200,await db.usage(user));}
