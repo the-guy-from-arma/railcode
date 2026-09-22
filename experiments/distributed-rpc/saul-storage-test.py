@@ -1,4 +1,8 @@
 import unittest
+import io, tempfile, hashlib
+from pathlib import Path
+from unittest.mock import patch
+import saul_entry
 from saul_entry import partition, TOTAL, COUNT
 from saul_runtime import allocation, prompt_from
 
@@ -26,5 +30,25 @@ class PartitionTests(unittest.TestCase):
         prompt=prompt_from([{'role':'system','content':'ThunderLink identity'},{'role':'system','content':'Retrieved reference'},{'role':'user','content':'First question'},{'role':'assistant','content':'First answer'},{'role':'user','content':'Follow-up'}])
         self.assertEqual(prompt,'<s> [INST] ThunderLink identity\n\nRetrieved reference\n\nFirst question [/INST] First answer</s> [INST] Follow-up [/INST]')
         with self.assertRaises(ValueError): prompt_from([{'role':'assistant','content':'orphan'}])
+    def test_download_persists_and_revalidates(self):
+        data=b'legal-model-test-bytes'
+        class Response(io.BytesIO):
+            status=206
+            headers={'Content-Range':f'bytes 0-{len(data)-1}/{TOTAL}'}
+        with tempfile.TemporaryDirectory() as directory, patch.object(saul_entry,'ROOT',Path(directory)), patch.object(saul_entry,'partition',return_value=(0,len(data))), patch.object(saul_entry.urllib.request,'urlopen',return_value=Response(data)) as fetch:
+            stored=saul_entry.download(0)
+            self.assertEqual(stored['sha256'],hashlib.sha256(data).hexdigest())
+            self.assertEqual(saul_entry.download(0),stored)
+            self.assertEqual(fetch.call_count,1)
+            (Path(directory)/'weights.chunk').write_bytes(b'x'*len(data))
+            with self.assertRaises(RuntimeError): saul_entry.download(0)
+    def test_ignored_range_never_commits(self):
+        class Response(io.BytesIO):
+            status=200
+            headers={}
+        with tempfile.TemporaryDirectory() as directory, patch.object(saul_entry,'ROOT',Path(directory)), patch.object(saul_entry,'partition',return_value=(0,10)), patch.object(saul_entry.urllib.request,'urlopen',return_value=Response(b'bad')):
+            with self.assertRaises(RuntimeError): saul_entry.download(0)
+            self.assertFalse((Path(directory)/'weights.chunk').exists())
+            self.assertFalse((Path(directory)/'weights.partial').exists())
 
 if __name__=='__main__': unittest.main()

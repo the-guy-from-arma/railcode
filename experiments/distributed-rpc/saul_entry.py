@@ -87,8 +87,8 @@ def restore():
     for tensor in reader.tensors:
         parts = tensor.name.split('.')
         key = int(parts[1]) if len(parts)>2 and parts[0]=='blk' else None
-        if key is None: other[tensor.name] = tensor.n_bytes
-        else: layers[key] = layers.get(key,0)+tensor.n_bytes
+        if key is None: other[tensor.name] = int(tensor.n_bytes)
+        else: layers[key] = layers.get(key,0)+int(tensor.n_bytes)
     allocation = {'layers':layers, 'other':other, 'totalTensorBytes':sum(layers.values())+sum(other.values())}
     (ROOT/'tensor-sizes.json').write_text(json.dumps(allocation, indent=2))
     STATE.update(tensorSizes=allocation)

@@ -42,3 +42,8 @@ and components are excluded from the new foundation package.
 ## Shared knowledge service
 
 See knowledge/THIRD-PARTY-NOTICES.md for python-libzim, defusedxml and source-content attribution requirements.
+
+
+## SaulLM distributed legal preview
+
+SaulLM-54B-Instruct is developed by Equall and MICS at CentraleSupelec and published under MIT (https://huggingface.co/Equall/SaulLM-54B-Instruct). Q4_K_M weights are provided by mradermacher (https://huggingface.co/mradermacher/SaulLM-54B-Instruct-GGUF), pinned to 80fb1eaf4929602349000c7d9dfa5606ff6c324a. Weights are fetched directly to Railway and are not bundled into the Windows application. Existing llama.cpp MIT license is retained in the service image at /usr/share/licenses/llama.cpp/LICENSE. Model name and attribution remain documented even when ThunderLink presents a natural-disaster display name.
