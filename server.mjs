@@ -171,6 +171,8 @@ http.createServer(async(req,res)=>{
   if(req.method==='POST'&&url.pathname==='/api/chat/stop'){if(!user)return send(403,{error:'A user account is required'});const input=await json(req,1000);if(input.conversationId){if(typeof input.conversationId!=='string'||! /^[0-9a-f-]{36}$/.test(input.conversationId)||!await db.get(user,input.conversationId))return send(404,{error:'Conversation not found'});runs.cancel({scope:user.id+':'+input.conversationId});}else cancel({user:user.id});return send(200,{ok:true});}
   if(req.method!=='POST'||req.url!=='/api/chat')return send(404,{error:'Not found'});
   const input=await json(req);if(!Array.isArray(input.messages)||input.messages.length>500||input.messages.some(m=>!m||typeof m.content!=='string'))return send(400,{error:'messages required (maximum 500)'});
+  const chatDisabledReason=approved.find(m=>m.name===input.model)?.chatDisabledReason;
+  if(chatDisabledReason)return send(503,{code:'MODEL_PREVIEW_ONLY',error:chatDisabledReason});
   const attachments=await conversationContext(db,user,input);delete input.fileIds;
   if(input.model===AUTO_MODEL)return await auto({input,user,session,res,send,attachments});
   if(attachments?.images.length&&!approved.find(m=>m.name===input.model)?.vision)return send(400,{error:'Choose Auto or a vision model to use images.'});
