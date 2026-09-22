@@ -4,4 +4,4 @@
 #settings-dialog{scrollbar-width:none}#settings-dialog::-webkit-scrollbar{display:none}.settings-heading{position:sticky;top:0;z-index:2;background:#202020;padding:8px 0}
 @media(max-width:600px){.settings-layout nav{flex-wrap:wrap;overflow:visible}.settings-layout nav button{width:auto;flex:0 0 auto}}
 
-#account-menu .usage-card{margin:0;padding:0;border:0;background:none}#account-menu .usage-card[hidden]{display:none}#account-menu #usage-open{justify-content:space-between}#account-menu .usage-menu-label{display:flex;align-items:center;gap:12px}#account-menu #usage-percent{margin-left:auto;color:#b7b7b3;font-size:11px}
+#account-menu .usage-card{margin:0;padding:0;border:0;background:none}#account-menu .usage-card[hidden]{display:none}#account-menu #usage-open{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}#account-menu .usage-menu-label{display:flex;align-items:center;gap:12px;font-weight:400}#account-menu .usage-menu-label>span{font-size:13px;width:13px;text-align:center}#account-menu #usage-percent{margin-left:auto;color:#b7b7b3;font-size:11px}
