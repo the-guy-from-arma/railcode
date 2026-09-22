@@ -67,7 +67,8 @@ def metrics():
     for p in processes:
         if p.poll() is not None:continue
         text=Path('/proc/'+str(p.pid)+'/status').read_text()
-        result['processes'].append({'pid':p.pid,'rssKB':int(re.search(r'VmRSS:\s+(\d+)',text).group(1))})
+        stat=Path('/proc/'+str(p.pid)+'/stat').read_text().split(') ',1)[1].split()
+        result['processes'].append({'pid':p.pid,'rssKB':int(re.search(r'VmRSS:\s+(\d+)',text).group(1)),'cpuSeconds':(int(stat[11])+int(stat[12]))/os.sysconf('SC_CLK_TCK')})
     for name in ('memory.current','memory.peak'):
         file=Path('/sys/fs/cgroup')/name
         if file.exists():result[name]=int(file.read_text())
@@ -99,12 +100,13 @@ def benchmark():
                     except Exception:
                         if time.monotonic()-started>180:raise TimeoutError('Model load timed out')
                         time.sleep(1)
-                record={'mode':mode,'loadSeconds':time.monotonic()-started,'responses':[]}
+                record={'mode':mode,'loadSeconds':time.monotonic()-started,'responses':[],'workersBefore':[request('http://'+w+':8080/metrics',key=KEY,timeout=15) for w in workers]}
                 for prompt in ['Write one sentence about rain.','What is 12 plus 7? Answer briefly.','Name three common programming languages.']:
                     start=time.monotonic();answer=request('http://127.0.0.1:8081/completion',{'prompt':'<|im_start|>user\n'+prompt+'<|im_end|>\n<|im_start|>assistant\n','n_predict':48,'temperature':0,'seed':123,'cache_prompt':False})
                     record['responses'].append({'prompt':prompt,'text':answer.get('content'),'timings':answer.get('timings'),'wallSeconds':time.monotonic()-start})
                 record['coordinator']=metrics()
                 record['workers']=[request('http://'+w+':8080/metrics',key=KEY,timeout=15) for w in workers]
+                record['runtimeLog']=log.read_text()[-14000:]
                 record['allocationLog']=[line for line in log.read_text().splitlines() if any(word in line for word in ('buffer size','offload','RPC0','RPC1'))][-60:]
                 result['runs'].append(record)
                 (DATA/'results.json').write_text(json.dumps(result,indent=2))
@@ -122,6 +124,7 @@ class Handler(BaseHTTPRequestHandler):
         if not hmac.compare_digest(self.headers.get('Authorization',''),'Bearer '+KEY):return self.send(401,{'error':'Unauthorized'})
         if self.path=='/metrics':return self.send(200,metrics())
         if self.path=='/status':return self.send(200,state)
+        if self.path=='/logs':return self.send(200,{name:(DATA/name).read_text()[-14000:] for name in ('baseline.log','distributed.log','rpc.log') if (DATA/name).exists()})
         self.send(404,{'error':'Not found'})
     def do_POST(self):
         if not hmac.compare_digest(self.headers.get('Authorization',''),'Bearer '+KEY):return self.send(401,{'error':'Unauthorized'})
