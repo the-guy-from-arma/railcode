@@ -1,4 +1,9 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
+test('untrusted schema validation cannot block the gateway event loop',async()=>{
+ const {validateToolValue}=await import('../connection-validation.mjs');let responsive=false;const timer=setTimeout(()=>responsive=true,20);
+ await assert.rejects(validateToolValue({type:'string',pattern:'^(a+)+$'},'a'.repeat(100)+'!',{timeout:300}),/time limit/);assert.equal(responsive,true);clearTimeout(timer);
+ assert.equal(await validateToolValue({type:'number'},'wrong'),false);assert.equal(await validateToolValue({type:'number'},4),true);
+});
 test('connection destinations reject private, metadata, credential and URL tricks',async()=>{
  const {publicURL,publicAddress}=await import('../connection-network.mjs');
  for(const ip of ['127.0.0.1','10.0.0.5','169.254.169.254','172.16.5.4','192.168.0.1','100.64.0.1','::1','fc00::1','::ffff:127.0.0.1','2002:7f00:1::','2001:db8::1'])assert.equal(publicAddress(ip),false,ip);

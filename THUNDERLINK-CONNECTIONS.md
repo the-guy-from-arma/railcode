@@ -20,6 +20,7 @@ GitHub / JSON import previews `mcpServers` entries with remote `url` values. Git
 - Tasks have a five-minute deadline (including approval time), up to six inference steps and twelve tool calls, one active task per user, twenty starts per hour and a thirty-task queue cap. The current gateway worker processes one task at a time. Restarted runs are marked interrupted and never replayed automatically.
 - Disabling, deleting, rediscovering or changing permissions invalidates queued/running task configuration. Agent edits/deletion also invalidate its active configuration. Already-sent remote requests may complete. Revoking the remote provider's token is separate from deleting it here.
 - Remote tool output is untrusted context. Results are text-only and bounded. No existing chat, file or memory context is automatically added to tasks.
+- Third-party input/output schemas are compiled and validated in memory-limited worker threads with a two-second deadline. The SDK's synchronous output-schema validator is replaced by this bounded validation before any tool result is used. Tasks retain a 24,000-character context budget; selecting many large tool schemas can require reducing the tool selection.
 
 ## Storage and deployment
 

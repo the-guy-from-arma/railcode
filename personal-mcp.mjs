@@ -1,5 +1,5 @@
 import {Client,StreamableHTTPClientTransport} from '@modelcontextprotocol/client';
-import Ajv from 'ajv';
+import {validateToolValue} from './connection-validation.mjs';
 import {connectionFetch,publicDestination,connectionError} from './connection-network.mjs';
 
 export function oauthProvider({secret,save,redirectUrl,state,interactive=false}){
@@ -19,7 +19,9 @@ export function oauthProvider({secret,save,redirectUrl,state,interactive=false})
 
 // Each connection is owner-scoped before reaching this adapter. Credentials stay server-side.
 export async function personalMcp(row,{secret={},provider,signal=AbortSignal.timeout(90000),discover=false,authorizationCode,authorizationIssuer,fetcher=connectionFetch}={}){
- const endpoint=new URL(row.url),client=new Client({name:'thunderlink-ai',version:'1.0.0'});
+ // SDK schema callbacks are synchronous. Validate both input and structured
+ // output in our bounded worker below instead of its main-thread validator.
+ const endpoint=new URL(row.url),client=new Client({name:'thunderlink-ai',version:'1.0.0'},{jsonSchemaValidator:{getValidator:()=>value=>({valid:true,data:value})}});
  const transport=new StreamableHTTPClientTransport(endpoint,{authProvider:provider,requestInit:{headers:row.auth==='bearer'?{Authorization:'Bearer '+secret.token}:{}},fetch:async(url,init={})=>{
   const target=new URL(url instanceof Request?url.url:url);
   // OAuth discovery and token exchange are handled by the SDK; static tokens never leave their endpoint.
@@ -29,21 +31,21 @@ export async function personalMcp(row,{secret={},provider,signal=AbortSignal.tim
  try{
   if(authorizationCode)await transport.finishAuth(authorizationCode,authorizationIssuer);
   await client.connect(transport,{signal,timeout:30000});
-  const tools=[],catalog=[],ajv=new Ajv({strict:false,allErrors:false,validateFormats:false});let cursor;
+  const tools=[],catalog=[];let cursor;
   for(let page=0;page<5;page++){
    const result=await client.listTools(cursor?{cursor}:undefined,{signal,timeout:30000});
    for(const t of result.tools){
     if(catalog.length>=100)throw connectionError('This server exposes more than 100 tools. Use a smaller tool set.');
-    if(!/^[a-zA-Z0-9_-]{1,48}$/.test(t.name)||JSON.stringify(t.inputSchema).length>12000)continue;
+    if(!/^[a-zA-Z0-9_-]{1,48}$/.test(t.name)||JSON.stringify(t.inputSchema).length>12000||JSON.stringify(t.outputSchema||{}).length>12000)continue;
     const name='c'+row.id.replaceAll('-','').slice(0,12)+'__'+t.name;
     if(name.length>64||catalog.some(x=>x.name===t.name))continue;
     const description=String(t.description||t.name).slice(0,1000);
     catalog.push({name:t.name,description,readOnly:t.annotations?.readOnlyHint===true});
     if(discover||!row.grants.includes(t.name))continue;
-    const validate=ajv.compile(t.inputSchema);
     tools.push({name,description,parameters:t.inputSchema,connectionId:row.id,displayName:row.label+' / '+t.name,async call(args){
-     if(!validate(args))throw connectionError('Tool arguments did not match its schema.');
+     if(!await validateToolValue(t.inputSchema,args,{signal}))throw connectionError('Tool arguments did not match its schema.');
      const result=await client.callTool({name:t.name,arguments:args},{signal,timeout:30000});
+     if(t.outputSchema&&!result.isError&&(!result.structuredContent||!await validateToolValue(t.outputSchema,result.structuredContent,{signal})))throw connectionError('Tool result did not match its schema.');
      const text=(result.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');
      return {isError:!!result.isError,content:text.slice(0,6000),truncated:text.length>6000};
     }});
