@@ -10,6 +10,7 @@ RUN npm ci --omit=dev --ignore-scripts
 COPY auto-router.mjs model-inventory.mjs provider-stream.mjs auto-chat.mjs profile.mjs identity.mjs agent-runtime.mjs agent-store.mjs agent-service.mjs mcp-client.mjs guest.mjs chat-runs.mjs server.mjs models.mjs accounts.mjs inference.mjs admin-store.mjs admin-api.mjs operations-store.mjs railway-monitor.mjs usage-meter.mjs voice-gateway.mjs model-budget.mjs ./
 COPY files.mjs file-store.mjs file-extract.mjs ./
 COPY memory.mjs memory-store.mjs ./
+COPY connection-network.mjs connection-store.mjs connections-api.mjs personal-mcp.mjs ./
 COPY deploy/extract-file.py /app/deploy/extract-file.py
 ENV FILE_PYTHON=/opt/huggingface/bin/python
 COPY ui ./ui

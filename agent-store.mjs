@@ -5,6 +5,7 @@ export async function agentStore(pool){
  model TEXT NOT NULL,prompt TEXT NOT NULL,connections JSONB NOT NULL,
  state TEXT NOT NULL DEFAULT 'queued',events JSONB NOT NULL DEFAULT '[]',answer TEXT,
  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+ ALTER TABLE agent_tasks ADD COLUMN IF NOT EXISTS config JSONB NOT NULL DEFAULT '{}';
  CREATE UNIQUE INDEX IF NOT EXISTS agent_one_active_per_user ON agent_tasks(user_id) WHERE state IN ('queued','running');`);
  return {
   async agentPending(){return Number((await pool.query("SELECT count(*) AS count FROM agent_tasks WHERE state IN ('queued','running')")).rows[0].count);},
@@ -13,7 +14,7 @@ export async function agentStore(pool){
     await c.query('BEGIN');await c.query('SELECT pg_advisory_xact_lock(84731005)');
     if(!(await c.query('SELECT id FROM users WHERE id=$1 AND suspended=false FOR UPDATE',[user.id])).rowCount)throw Object.assign(Error('Please sign in again.'),{status:403});
     if(Number((await c.query("SELECT count(*) count FROM agent_tasks WHERE state IN ('queued','running')")).rows[0].count)>=30)throw Object.assign(Error('The task queue is busy. Please try again shortly.'),{status:429});
-    const id=randomUUID();await c.query('INSERT INTO agent_tasks(id,user_id,model,prompt,connections) VALUES($1,$2,$3,$4,$5)',[id,user.id,input.model,input.prompt.trim(),JSON.stringify(input.connections)]);
+    const id=randomUUID();await c.query('INSERT INTO agent_tasks(id,user_id,model,prompt,connections,config) VALUES($1,$2,$3,$4,$5,$6)',[id,user.id,input.model,input.prompt.trim(),JSON.stringify(input.connections),JSON.stringify(input.config||{})]);
     await c.query('COMMIT');return {id,state:'queued'};
    }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   },

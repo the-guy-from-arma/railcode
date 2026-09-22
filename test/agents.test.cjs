@@ -38,7 +38,7 @@ test('MCP validates configuration, completes handshake, and validates tool argum
  };
  let connection;try{connection=await connectMcp(config,AbortSignal.timeout(2000));assert.deepEqual(connection.tools.map(t=>t.name),['docs__search']);await assert.rejects(connection.tools[0].call({q:12}),/schema/);assert.equal(called,0);assert.match((await connection.tools[0].call({q:'question'})).content,/Found/);assert.equal(called,1);}finally{await connection?.close();global.fetch=original;}
 });
-test('agent API denies ordinary users before accessing task data',async()=>{
+test('agent API denies signed-out users before accessing task data',async()=>{
  const {agentService}=await import('../agent-service.mjs');const route=agentService({db:null,approved:[],lockedModels:async()=>new Set()});let status;
- await route({req:{method:'GET'},url:new URL('https://test/api/agents'),user:{id:'ordinary'},send:s=>status=s});assert.equal(status,403);
+ await route({req:{method:'GET'},url:new URL('https://test/api/agents'),user:null,send:s=>status=s});assert.equal(status,403);
 });

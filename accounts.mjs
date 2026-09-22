@@ -1,6 +1,7 @@
 import {fileStore} from './file-store.mjs';
 import {memoryStore} from './memory-store.mjs';
 import {defaultProfile} from './profile.mjs';
+import {connectionStore} from './connection-store.mjs';
 import {agentStore} from './agent-store.mjs';
 import {operationsStore} from './operations-store.mjs';
 import pg from 'pg';
@@ -25,6 +26,7 @@ export async function accounts(connectionString){
  if(process.env.ADMIN_PASSWORD)await management.configureAdminPassword((process.env.ADMIN_LOGIN_EMAIL||'').trim().toLowerCase(),process.env.ADMIN_PASSWORD,new Set((process.env.ADMIN_USER_IDS||'').split(',').map(s=>s.trim()).filter(Boolean)),verifyPassword);
  const operations=await operationsStore(pool);
  const agents=await agentStore(pool);
+ const connections=await connectionStore(pool);
  const files=await fileStore(pool);
  const memory=await memoryStore(pool);
  await pool.query("CREATE TABLE IF NOT EXISTS user_profiles(user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,settings JSONB NOT NULL DEFAULT '{}')");
@@ -43,7 +45,7 @@ export async function accounts(connectionString){
     return '0.0.'+String(number).padStart(4,'0');
    }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   },
-  ...agents,
+  ...agents,...connections,
   ...files,
   ...memory,
   async profile(user){return {...defaultProfile(),...(await pool.query('SELECT settings FROM user_profiles WHERE user_id=$1',[user.id])).rows[0]?.settings};},
