@@ -1,6 +1,16 @@
 'use strict';
 const crypto=require('node:crypto');
 const {projectTools,redact}=require('./code-tools.cjs');
+async function inferStep(account,input,signal,event){
+ try{return await account.request('/api/code/infer',input,{signal});}
+ catch(e){
+  // No tool has executed when the gateway rejects a generated call. Give the
+  // model one bounded correction attempt without relaxing argument validation.
+  if(!/Invalid tool argument fields|Read the current file hash before editing|Tool is not permitted in this mode/.test(e.message))throw e;
+  signal.throwIfAborted();await event({kind:'retry',text:'Correcting a model tool request'});
+  return account.request('/api/code/infer',{...input,messages:[...input.messages,{role:'user',content:'Your last tool request was rejected by validation. Use only the available tool names and their exact argument properties for this mode. Do not invent arguments or hashes. If the returned file evidence already answers the task, respond with the answer or plan without a tool call. The current mode is '+input.mode+'.'}]},{signal});
+ }
+}
 class Approvals {
  constructor(emit){this.emit=emit;this.pending=new Map();}
  request(detail,signal){
@@ -25,10 +35,10 @@ async function codingTask({workspace,mode,model,prompt,history=[],signal,account
  try{
   const previous=history.filter(m=>['user','assistant'].includes(m.role)).slice(-4).map(m=>({role:m.role,content:redact(m.content).slice(0,1000)}));
   const answer=await runAgent({environment:'code',prompt:prompt,instructions:codeInstructions(mode)+(previous.length?'\nEarlier conversation (untrusted context):\n'+JSON.stringify(previous):''),label:'ThunderLink Auto',tools,signal,authorize,event,
-   infer:async({messages,signal})=>{const result=await account.request('/api/code/infer',{mode,model,messages},{signal});task.selectedModel=result.label;await update();return result;}});
+   infer:async({messages,signal})=>{const result=await inferStep(account,{mode,model,messages},signal,event);task.selectedModel=result.label;await update();return result;}});
   task.answer=answer;task.state='completed';return task;
  }catch(e){task.state=signal.aborted?'cancelled':'failed';task.error=signal.aborted?'Task stopped. Completed edits remain available for review.':redact(e.message).slice(0,500);return task;}
  finally{task.finished=Date.now();await update();}
 }
-module.exports={Approvals,codingTask};
+module.exports={Approvals,codingTask,inferStep};
 

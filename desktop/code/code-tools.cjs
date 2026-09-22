@@ -1,5 +1,6 @@
 'use strict';
-const fs=require('node:fs/promises'),path=require('node:path'),{spawn}=require('node:child_process');
+const path=require('node:path'),{spawn}=require('node:child_process');
+const {StringDecoder}=require('node:string_decoder');
 const {gitStatus,gitDiff}=require('./workspace.cjs');
 function redact(value){
  let text=String(value);for(const [name,secret]of Object.entries(process.env))if(/TOKEN|PASSWORD|SECRET|API_KEY|ACCESS_KEY|DATABASE_URL/i.test(name)&&secret?.length>=8)text=text.split(secret).join('[redacted]');
@@ -28,14 +29,16 @@ async function runCommand(workspace,command,timeoutSeconds,signal){
  const env={...process.env};for(const key of Object.keys(env))if(/TOKEN|SECRET|PASSWORD|API_KEY|ACCESS_KEY|DATABASE_URL|SSH_AUTH_SOCK|ELECTRON_RUN_AS_NODE/i.test(key))delete env[key];
  if(windows)env.PSModulePath=path.join(systemRoot,'System32/WindowsPowerShell/v1.0/Modules');
  return new Promise((resolve,reject)=>{
-  let stdout='',stderr='',size=0,reason=null,settled=false,killing=false,killDeadline;
+  let stdout='',stderr='',size=0,reason=null,settled=false,killing=false,killDeadline,terminationWarning;
+  const decoders={stdout:new StringDecoder('utf8'),stderr:new StringDecoder('utf8')};
   const child=spawn(executable,windows?['-NoLogo','-NoProfile','-NonInteractive','-Command',command]:['--noprofile','--norc','-c',command],{cwd:workspace.root,env,windowsHide:true,detached:!windows,stdio:['ignore','pipe','pipe']});
-  const kill=why=>{if(killing||settled)return;killing=true;reason=why;killDeadline=setTimeout(()=>{child.kill();child.stdout.destroy();child.stderr.destroy();cleanup();reject(Error('Command shutdown could not be confirmed; inspect running processes before retrying'));},5000);if(windows&&child.pid){const killer=spawn(path.join(systemRoot,'System32/taskkill.exe'),['/PID',String(child.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});killer.on('error',()=>child.kill());killer.on('exit',code=>{if(code!==0)child.kill();});}else if(child.pid){try{process.kill(-child.pid,'SIGKILL');}catch{child.kill('SIGKILL');}}};
-  const collect=stream=>chunk=>{size+=chunk.length;if(size>128*1024){kill('output_limit');return;}if(stream==='stdout')stdout+=chunk.toString();else stderr+=chunk.toString();};
+  const fallbackKill=()=>{terminationWarning='The shell was stopped, but descendant-process termination could not be confirmed. Inspect running processes before retrying.';child.kill();};
+  const kill=why=>{if(killing||settled)return;killing=true;reason=why;killDeadline=setTimeout(()=>{child.kill();child.stdout.destroy();child.stderr.destroy();cleanup();reject(Error('Command shutdown could not be confirmed; inspect running processes before retrying'));},5000);if(windows&&child.pid){const killer=spawn(path.join(systemRoot,'System32/taskkill.exe'),['/PID',String(child.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});killer.on('error',fallbackKill);killer.on('exit',code=>{if(code!==0)fallbackKill();});}else if(child.pid){try{process.kill(-child.pid,'SIGKILL');}catch{terminationWarning='Process-group termination could not be confirmed.';child.kill('SIGKILL');}}};
+  const collect=stream=>chunk=>{size+=chunk.length;if(size>128*1024){kill('output_limit');return;}const text=decoders[stream].write(chunk);if(stream==='stdout')stdout+=text;else stderr+=text;};
   child.stdout.on('data',collect('stdout'));child.stderr.on('data',collect('stderr'));
   const abort=()=>kill('cancelled'),timer=setTimeout(()=>kill('timeout'),timeoutSeconds*1000);signal.addEventListener('abort',abort,{once:true});if(signal.aborted)abort();
   const cleanup=()=>{settled=true;clearTimeout(timer);clearTimeout(killDeadline);signal.removeEventListener('abort',abort);};
-  child.on('error',e=>{cleanup();reject(e);});child.on('close',(exitCode,exitSignal)=>{cleanup();resolve({exitCode,signal:exitSignal,reason,stdout:bounded(stdout),stderr:bounded(stderr),isError:exitCode!==0||!!reason});});
+  child.on('error',e=>{cleanup();reject(e);});child.on('close',(exitCode,exitSignal)=>{cleanup();stdout+=decoders.stdout.end();stderr+=decoders.stderr.end();resolve({exitCode,signal:exitSignal,reason,stdout:bounded(stdout),stderr:bounded(stderr),...(terminationWarning?{terminationWarning}:{}),isError:exitCode!==0||!!reason});});
  });
 }
 async function projectTools({workspace,mode,signal,approve,dirty=()=>false,onChange=async()=>{}}){
@@ -60,7 +63,7 @@ async function projectTools({workspace,mode,signal,approve,dirty=()=>false,onCha
   async apply_patch(a){const f=await checked(a.path);if(f.hash!==a.expected_hash)throw Error('File changed; read it again');const after=applyUnified(f.content,a.patch);if(redact(after)!==after)throw Error('Do not write credentials through a model task');return mutation(a,'Apply patch',{before:f.content,after},async()=>{const r=await workspace.save(a.path,after,f.hash);return {path:r.path,hash:r.hash};});},
   async rename_file(a){const f=await checked(a.path);if(f.hash!==a.expected_hash)throw Error('File changed; read it again');await workspace.resolve(a.to,{missing:true});return mutation(a,'Rename file',{to:a.to},async()=>{await workspace.rename(a.path,a.to,f.hash);return {renamed:true,to:a.to};});},
   async delete_file(a){const f=await checked(a.path);if(f.hash!==a.expected_hash)throw Error('File changed; read it again');return mutation(a,'Delete file',{before:f.content},async()=>({deleted:await workspace.remove(a.path,f.hash)}));},
-  async run_command(a){if(dirty())throw Error('Save your editor drafts before running a validation command');await approve({action:'Run PowerShell command',command:a.command,timeoutSeconds:a.timeout_seconds||60,warning:'This command runs with your Windows permissions. It can access files and networks outside the project.'});signal.throwIfAborted();return runCommand(workspace,a.command,a.timeout_seconds||60,signal);}
+  async run_command(a){if(dirty())throw Error('Save your editor drafts before running a validation command');await approve({action:'Run PowerShell command',command:a.command,timeoutSeconds:a.timeout_seconds||60,warning:'This command runs with your Windows permissions. It can access files and networks outside the project.'});signal.throwIfAborted();if(dirty())throw Error('An editor draft changed while approval was pending');try{return await runCommand(workspace,a.command,a.timeout_seconds||60,signal);}finally{await onChange('.');}}
  };
  return toolsForMode(mode).map(tool=>({...tool,async call(args){signal.throwIfAborted();validateCodeArgs(tool.name,args,mode);try{const value=await handlers[tool.name](args),serialized=JSON.stringify(value);return serialized.length>16000?{truncated:true,summary:bounded(serialized,14000)}:value;}catch(e){if(signal.aborted)throw e;return {isError:true,error:bounded(e.message,500)};}}}));
 }

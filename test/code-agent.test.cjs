@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
 const {Workspace}=require('../desktop/code/workspace.cjs');
 const {projectTools,applyUnified,runCommand}=require('../desktop/code/code-tools.cjs');
-const {Approvals,codingTask}=require('../desktop/code/coding-task.cjs');
+const {Approvals,codingTask,inferStep}=require('../desktop/code/coding-task.cjs');
 async function fixture(t){const root=await fs.mkdtemp(path.join(os.tmpdir(),'thunder-code-agent-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));const workspace=await Workspace.open(root);await workspace.create('sample.txt',false,'first\nsecond\n');return {root,workspace,signal:new AbortController().signal};}
 test('Ask, Plan and Review expose only validated read tools and omit credentials',async t=>{
  const {root,workspace,signal}=await fixture(t);await fs.writeFile(path.join(root,'config.js'),'const api_key = "sample-sensitive-test-value";');
@@ -23,6 +23,20 @@ test('Unsaved editor drafts cannot be overwritten and patch context cannot drift
 test('Approvals are single-use and cancellation rejects pending work',async()=>{
  const events=[],a=new Approvals(e=>events.push(e)),c=new AbortController();const first=a.request({action:'Edit'},c.signal);a.decide(events[0].id,true);await first;assert.throws(()=>a.decide(events[0].id,true),/no longer/);
  const next=a.request({action:'Command'},c.signal);c.abort();await assert.rejects(next,/stopped/);assert.equal(a.pending.size,0);
+});
+test('Invalid generated tool arguments get one bounded correction without executing tools',async()=>{
+ const signal=new AbortController().signal,input={mode:'plan',model:'test',messages:[{role:'user',content:'Plan a fix'}]},events=[];let calls=0;
+ const result=await inferStep({request:async(route,body)=>{calls++;if(calls===1)throw Error('Invalid tool argument fields');assert.equal(body.messages.at(-1).role,'user');assert.match(body.messages.at(-1).content,/mode is plan/);return {message:{role:'assistant',content:'A read-only plan'}};}},input,signal,async e=>events.push(e));
+ assert.equal(calls,2);assert.equal(input.messages.length,1);assert.equal(result.message.content,'A read-only plan');assert.equal(events.length,1);
+ calls=0;await assert.rejects(inferStep({request:async()=>{calls++;throw Error('Invalid tool argument fields');}},input,signal,async()=>{}),/Invalid/);assert.equal(calls,2);
+ calls=0;await assert.rejects(inferStep({request:async()=>{calls++;throw Error('Account access changed');}},input,signal,async()=>{}),/Account/);assert.equal(calls,1);
+});
+test('Commands recheck drafts after approval and refresh the workspace after execution',async t=>{
+ const {workspace,signal}=await fixture(t);let dirty=false,changes=0;
+ let tools=await projectTools({workspace,mode:'code',signal,dirty:()=>dirty,approve:async()=>{dirty=true;},onChange:async()=>changes++});
+ const rejected=await tools.find(t=>t.name==='run_command').call({command:'exit 0'});assert.equal(rejected.isError,true);assert.match(rejected.error,/draft changed/);assert.equal(changes,0);
+ dirty=false;tools=await projectTools({workspace,mode:'code',signal,approve:async()=>{},onChange:async p=>{assert.equal(p,'.');changes++;}});
+ const result=await tools.find(t=>t.name==='run_command').call({command:'exit 0'});assert.equal(result.exitCode,0);assert.equal(changes,1);
 });
 test('Real validation commands return exit status, bounded output, timeout and cancellation',async t=>{
  const {workspace,signal}=await fixture(t),win=process.platform==='win32';

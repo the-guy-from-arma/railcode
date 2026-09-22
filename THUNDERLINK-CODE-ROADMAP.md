@@ -5,7 +5,7 @@ The owner now authorizes a Windows desktop product. This supersedes the earlier 
 | Phase | Acceptance gate | Status |
 | --- | --- | --- |
 | 1 Foundation | Packaged executable: real files, terminal, Git, auth and session restoration | Foundation verified on development Windows machine; unsigned portable built |
-| 2 Coding agent | Ask/Plan/Code/Review, guarded tools, approved command, Stop, real model task | In progress |
+| 2 Coding agent | Ask/Plan/Code/Review, guarded tools, approved command, Stop, real model task | Foundation verified with hosted Thunder and packaged Windows approval flow |
 | 3 Review/Git | Agent-only checkpoints/revert preserving prior modifications; controlled Git writes | Pending |
 | 4 Intelligence | Bounded retrieval, project memory/instructions and diagnostics | Pending |
 | 5 Tasks | Two isolated real worktree tasks with durable state | Pending |
@@ -31,6 +31,14 @@ The packaged Electron application was launched normally on Windows with sandbox 
 
 Foundation portable: `release/code/ThunderLink-Code.exe`, 110,523,323 bytes, SHA-256 `e75c0c3626b51a95866534c34b2f53bb5f9c707c0afa6a1c50deeb745afc753f`. This is a developer-machine foundation build, not Phase 10 certification. See `desktop/code/README.md` for repeatable build commands and current limits. The user-visible account sign-out dialog itself was not automated; the backing logout contract was verified.
 
-## Phase 2 — implementation in progress
+## Phase 2 evidence — 2026-09-21
 
-Added Ask/Plan/Code/Review, fixed tool schemas, local approved edit/patch/rename/delete/create, bounded cancellable PowerShell commands, persistent tool events and one-use approvals. Reuses the shared agent loop through a dedicated account-authenticated hosted inference contract. Eight focused Phase 2 tests pass, including actual file mutations, approval denial/conflicts, real command timeout/cancellation, shared-loop orchestration, and gateway restrictions. Live hosted agent acceptance and the updated Windows package are still pending; do not mark Phase 2 complete from unit tests alone. Foundation binary is retained at `release/code/phase1/ThunderLink-Code.exe`.
+Implemented Ask/Plan/Code/Review, fixed tool schemas, local approved edit/patch/rename/delete/create, bounded cancellable PowerShell commands, persistent tool events and one-use approvals. Reuses the shared agent loop through a dedicated account-authenticated hosted inference contract. All 80 tests pass, including ten focused Phase 2 tests covering actual file mutations, approval denial/conflicts, real command timeout/cancellation, approval-time editor changes, bounded model correction, shared-loop orchestration and gateway restrictions. Foundation binary is retained at `release/code/phase1/ThunderLink-Code.exe`.
+
+Live acceptance used a disposable account and an actual temporary Git repository. Thunder read the faulty subtraction function, produced an accurate non-modifying plan, changed it to addition after review, then ran the explicitly approved `node verify.cjs` command, which returned `SUM_VERIFIED`. Task events and exact final file contents were checked. The disposable account was removed. Local evidence: `work/code-live-eIL6sO` under the development workspace (not shipped).
+
+The packaged native Windows UI separately ran a real Thunder task on `work/code-second-project/README.md`: showed the exact before/after approval, accepted Approve once, updated the file on disk and displayed completed task progress. No Windows command was entered or approved through UI automation; the real command workflow was verified through the same backend tool adapter in the acceptance harness. Ask/Plan/Review write exclusion, Stop cancellation and declined/cancelled approval behavior have automated coverage.
+
+The first Lightning planning attempts failed: one generated invalid tool arguments and another claimed validation incorrectly. Those were not counted as successful plans. Added one bounded inference correction attempt for malformed requests without loosening validation, and configured the existing Thunder/Tornado workers for desktop coding. Thunder passed full acceptance; Tornado passed tool-call schema probing only. Small-model quality and CPU cold-start latency remain limitations, not guarantees of general autonomous coding quality.
+
+The unsigned 0.2.0 portable was built and launched on Windows, preserving the real encrypted sign-in and both project sessions. `release/code/ThunderLink-Code.exe`: 110,531,342 bytes, SHA-256 `319f617f5f4e66016d9d4f9812f10bc03de313c3f24b22890ee599b600ac14f8`. Hosted inference commit `39b54dce33dcef3799a42f5a82cca7f2c531dd0c` is live; the initially reported Not found error was caused by the older deployment still serving during Railway's build queue. The updated desktop shows a plain connection message and Retry connection when unavailable. Checkpoints, agent-only revert, parallel tasks, full desktop MCP execution and signed distribution remain later phases.
