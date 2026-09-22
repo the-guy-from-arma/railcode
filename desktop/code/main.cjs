@@ -6,6 +6,7 @@ const {Workspace,relativeName,gitStatus,gitDiff}=require('./workspace.cjs');
 const {StateStore}=require('./state.cjs');
 const {ProjectTerminal}=require('./terminal.cjs');
 const {Account}=require('./auth.cjs');
+const {updateStatus}=require('./updates.cjs');
 const {assetPath}=require('./assets.cjs');
 const {Approvals,codingTask}=require('./coding-task.cjs');
 const {Checkpoints}=require('./checkpoints.cjs');
@@ -40,6 +41,8 @@ function validateTabs(value){
   return {tabs,active:tabs.some(t=>t.path===value.active)?value.active:null};
 }
 const handlers={
+  async checkUpdates(){return updateStatus(app.getVersion(),await account.request('/api/code-release'));},
+  openUpdates:()=>require('electron').shell.openExternal('https://ai.thunderlink.online/'),
   async bootstrap(){return {...snapshot(),user:await account.me().catch(()=>null),version:app.getVersion()};},
   async openFolder(){const pick=await pickFolder();return pick.canceled?null:open(pick.filePaths[0]);},
   async pickProjectFolder(){const pick=await pickFolder();if(pick.canceled)return null;const w=await Workspace.open(pick.filePaths[0]),id=crypto.randomUUID();projectSelections.clear();projectSelections.set(id,{root:w.root,at:Date.now()});return {id,path:w.root,name:path.basename(w.root)};},

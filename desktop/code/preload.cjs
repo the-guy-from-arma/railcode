@@ -2,6 +2,7 @@
 const {contextBridge,ipcRenderer}=require('electron');
 const invoke=(action,args={})=>ipcRenderer.invoke('code:request',action,args);
 contextBridge.exposeInMainWorld('thunderCode',Object.freeze({
+  checkUpdates:()=>invoke('checkUpdates'),openUpdates:()=>invoke('openUpdates'),
   bootstrap:()=>invoke('bootstrap'), openFolder:()=>invoke('openFolder'), recent:index=>invoke('recent',{index}),
   pickProjectFolder:()=>invoke('pickProjectFolder'),createProject:(selection,name)=>invoke('createProject',{selection,name}),connections:()=>invoke('connections'),
   list:path=>invoke('list',{path}), read:path=>invoke('read',{path}), save:(path,content,hash)=>invoke('save',{path,content,hash}),

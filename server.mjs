@@ -1,3 +1,4 @@
+import {codeReleases} from './code-releases.mjs';
 import {filesAPI,conversationContext} from './files.mjs';
 import {memoryRoute,memoryContext,addMemories} from './memory.mjs';
 import {attachContext} from './file-extract.mjs';
@@ -16,10 +17,7 @@ import {voiceGateway} from './voice-gateway.mjs';
 import {railwayMonitor} from './railway-monitor.mjs';
 import {usageMeter} from './usage-meter.mjs';
 import http from 'node:http';
-import {readFile,mkdir,rename,rm,stat} from 'node:fs/promises';
-import {createReadStream,createWriteStream} from 'node:fs';
-import {pipeline} from 'node:stream/promises';
-import {Transform} from 'node:stream';
+import {readFile} from 'node:fs/promises';
 import {timingSafeEqual,createHash,randomUUID} from 'node:crypto';
 import {modelManager,validModel} from './models.mjs';
 import {accounts,digest} from './accounts.mjs';
@@ -65,10 +63,10 @@ async function inferAgent(model,{messages,tools,signal},owner,scope='agent:'+own
 }
 const agents=agentService({db,approved,lockedModels,modelCatalog,personal,infer:inferAgent});
 const coding=codeGateway({db,approved,inventory,lockedModels,infer:inferAgent});
-const releaseDir=process.env.RELEASE_DIR||'/data/releases';let uploading=false;
+const releases=codeReleases(process.env.RELEASE_DIR||'/data/releases');
 async function json(req,max=2000000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw Object.assign(Error('Request too large'),{status:413});}try{return JSON.parse(body);}catch{throw Object.assign(Error('Invalid JSON'),{status:400});}}
 async function remote(backend,route,body,signal){if(!Object.hasOwn(backends,backend))throw Error('Unknown model server');const r=await fetch(backends[backend]+route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+(backendKeys[backend]||key),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:signal||AbortSignal.timeout(15000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Model server unavailable');return v;}
-const assets={'/connections.js':['ui/connections.js','text/javascript'],'/connections.css':['ui/connections.css','text/css'],'/agents':['ui/index.html','text/html'],'/agent-mode.js':['ui/agent-mode.js','text/javascript'],'/agent-mode.css':['ui/agent-mode.css','text/css'],'/memory.js':['ui/memory.js','text/javascript'],'/files.js':['ui/files.js','text/javascript'],'/files.css':['ui/files.css','text/css'],'/settings':['ui/index.html','text/html'],'/settings.js':['ui/settings.js','text/javascript'],'/settings.css':['ui/settings.css','text/css'],'/activity.js':['ui/activity.js','text/javascript'],'/activity.css':['ui/activity.css','text/css'],'/voice.js':['ui/voice.js','text/javascript'],'/voice.css':['ui/voice.css','text/css'],'/audio-capture.js':['ui/audio-capture.js','text/javascript'],'/development.js':['ui/development.js','text/javascript'],'/composer.css':['ui/composer.css','text/css'],'/composer.js':['ui/composer.js','text/javascript'],'/mobile.css':['ui/mobile.css','text/css'],'/mobile.js':['ui/mobile.js','text/javascript'],'/pwa.js':['ui/pwa.js','text/javascript'],'/sw.js':['ui/sw.js','text/javascript'],'/manifest.webmanifest':['ui/manifest.webmanifest','application/manifest+json'],'/offline.html':['ui/offline.html','text/html'],'/icon-192.png':['ui/icon-192.png','image/png'],'/icon-512.png':['ui/icon-512.png','image/png'],'/dashboard.js':['ui/dashboard.js','text/javascript'],'/usage.js':['ui/usage.js','text/javascript'],'/admin':['ui/admin.html','text/html'],'/admin.js':['ui/admin.js','text/javascript'],'/admin.css':['ui/admin.css','text/css'],'/account-reset.js':['ui/account-reset.js','text/javascript'],'/tb-emblem.svg':['ui/tb-emblem.svg','image/svg+xml'],'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/stream.js':['ui/stream.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
+const assets={'/code-release.js':['ui/code-release.js','text/javascript'],'/connections.js':['ui/connections.js','text/javascript'],'/connections.css':['ui/connections.css','text/css'],'/agents':['ui/index.html','text/html'],'/agent-mode.js':['ui/agent-mode.js','text/javascript'],'/agent-mode.css':['ui/agent-mode.css','text/css'],'/memory.js':['ui/memory.js','text/javascript'],'/files.js':['ui/files.js','text/javascript'],'/files.css':['ui/files.css','text/css'],'/settings':['ui/index.html','text/html'],'/settings.js':['ui/settings.js','text/javascript'],'/settings.css':['ui/settings.css','text/css'],'/activity.js':['ui/activity.js','text/javascript'],'/activity.css':['ui/activity.css','text/css'],'/voice.js':['ui/voice.js','text/javascript'],'/voice.css':['ui/voice.css','text/css'],'/audio-capture.js':['ui/audio-capture.js','text/javascript'],'/development.js':['ui/development.js','text/javascript'],'/composer.css':['ui/composer.css','text/css'],'/composer.js':['ui/composer.js','text/javascript'],'/mobile.css':['ui/mobile.css','text/css'],'/mobile.js':['ui/mobile.js','text/javascript'],'/pwa.js':['ui/pwa.js','text/javascript'],'/sw.js':['ui/sw.js','text/javascript'],'/manifest.webmanifest':['ui/manifest.webmanifest','application/manifest+json'],'/offline.html':['ui/offline.html','text/html'],'/icon-192.png':['ui/icon-192.png','image/png'],'/icon-512.png':['ui/icon-512.png','image/png'],'/dashboard.js':['ui/dashboard.js','text/javascript'],'/usage.js':['ui/usage.js','text/javascript'],'/admin':['ui/admin.html','text/html'],'/admin.js':['ui/admin.js','text/javascript'],'/admin.css':['ui/admin.css','text/css'],'/account-reset.js':['ui/account-reset.js','text/javascript'],'/tb-emblem.svg':['ui/tb-emblem.svg','image/svg+xml'],'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/stream.js':['ui/stream.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
 
 http.createServer(async(req,res)=>{
  const send=(code,v)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(v));};
@@ -82,12 +80,6 @@ http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   const token=Buffer.from(req.headers.authorization||'');const expected=Buffer.from('Bearer '+key);
   const admin=token.length===expected.length&&timingSafeEqual(token,expected);
-  if(req.method==='PUT'&&url.pathname==='/api/admin/desktop-release'){
-   if(!admin)return send(403,{error:'Administrator access required'});
-   const hash=String(req.headers['x-content-sha256']||'');if(!/^[0-9a-f]{64}$/.test(hash))return send(400,{error:'SHA-256 required'});if(uploading)return send(409,{error:'Upload already running'});
-   uploading=true;const file=releaseDir+'/'+randomUUID()+'.tmp';
-   try{await mkdir(releaseDir,{recursive:true});let size=0;const sha=createHash('sha256');await pipeline(req,new Transform({transform(chunk,encoding,done){size+=chunk.length;if(size>256*1024*1024)return done(Error('Release exceeds 256 MB'));sha.update(chunk);done(null,chunk);}}),createWriteStream(file,{flags:'wx'}));if(sha.digest('hex')!==hash)return send(400,{error:'Checksum mismatch'});await rename(file,releaseDir+'/Railcode.exe');return send(200,{ok:true,size,sha256:hash});}finally{uploading=false;await rm(file,{force:true});}
-  }
   if(req.method==='POST'&&url.pathname==='/api/admin/remove-model'){
    if(!admin)return send(403,{error:'Administrator access required'});const input=await json(req,1000);
    if(!validModel(input.model)||input.model===process.env.MODEL||approved.some(a=>a.name===input.model))return send(400,{error:'Unpublish this model before removing it; the preload model cannot be removed.'});
@@ -123,6 +115,7 @@ http.createServer(async(req,res)=>{
    }finally{authActive--;}
   }
   const user=admin?null:await db?.user(session);
+  if(url.pathname==='/api/admin/code-release'||url.pathname==='/api/code-release'||url.pathname.startsWith('/api/code-release/'))return await releases.route({req,res,url,user:publicUser(user),internal:admin,send});
   if(!admin&&!user&&url.pathname.startsWith('/api/guest'))return await guest({req,res,url,send,json});
   if(!admin&&!user)return send(401,{error:'Sign in to your free ThunderLink AI account.'});
   if(url.pathname==='/api/files'||url.pathname.startsWith('/api/files/'))return await files({req,res,url,user,session,send});
