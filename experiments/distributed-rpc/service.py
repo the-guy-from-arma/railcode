@@ -14,6 +14,20 @@ state={'state':'starting','role':ROLE}
 lock=threading.Lock()
 processes=[]
 
+def cpu_threads():
+    """Respect the live container quota and an optional lower operator limit."""
+    available = len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else (os.cpu_count() or 1)
+    try:
+        quota, period = Path('/sys/fs/cgroup/cpu.max').read_text().split()
+        if quota != 'max': available = min(available, max(1, int(quota) // int(period)))
+    except (OSError, ValueError, ZeroDivisionError):
+        available = min(available, 2)
+    try:
+        requested = int(os.environ.get('MODEL_THREADS', str(available)))
+    except ValueError:
+        requested = available
+    return max(1, min(available, requested, 24))
+
 def verified_download(destination,url=MODEL_URL,size=MODEL_BYTES,digest=MODEL_SHA):
     def checksum(p):
         with p.open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
@@ -90,7 +104,7 @@ def benchmark():
         for mode in ('baseline','distributed'):
             state.update(state='benchmarking',mode=mode)
             log=DATA/(mode+'.log')
-            args=['llama-server','-m',str(DATA/'model.gguf'),'--host','127.0.0.1','--port','8081','-c','1024','-t','2','-tb','2','--parallel','1','--no-warmup']
+            args=['llama-server','-m',str(DATA/'model.gguf'),'--host','127.0.0.1','--port','8081','-c','1024','-t',str(cpu_threads()),'-tb',str(cpu_threads()),'--parallel','1','--no-warmup']
             if mode=='distributed':args+=['--rpc','127.0.0.1:51001,127.0.0.1:51002','--device','RPC0,RPC1','--tensor-split','1,1','--split-mode','layer','-ngl','99']
             else:args+=['-ngl','0']
             started=time.monotonic();p=spawn(args,log)
@@ -138,7 +152,7 @@ def bootstrap():
     try:
         if not os.path.ismount('/data'):raise RuntimeError('Persistent /data volume is required')
         if ROLE=='worker':
-            args=['ggml-rpc-server','-H','127.0.0.1','-p','50052','-t','2']
+            args=['ggml-rpc-server','-H','127.0.0.1','-p','50052','-t',str(cpu_threads())]
             if os.environ.get('RPC_DISK_CACHE','true')=='true':args+=['-c']
             p=spawn(args,DATA/'rpc.log')
             tunnel('::',50053,('127.0.0.1',50052));time.sleep(2)
@@ -157,3 +171,4 @@ if __name__=='__main__':
     threading.Thread(target=bootstrap,daemon=True).start()
     class Server(ThreadingHTTPServer):address_family=socket.AF_INET6
     Server(('::',int(os.environ.get('PORT','8080'))),Handler).serve_forever()
+
