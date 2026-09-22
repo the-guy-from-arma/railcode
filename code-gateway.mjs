@@ -2,10 +2,11 @@ import {toolsForMode,validateCodeArgs,codeInstructions} from './code-protocol.mj
 import {identityMessages} from './identity.mjs';
 import {rankModels} from './auto-router.mjs';
 import {roleCanUse} from './admin-api.mjs';
+import {presentation} from './model-presentation.mjs';
 const error=(message,status=400)=>Object.assign(Error(message),{status});
 export function codeGateway({db,approved,inventory,lockedModels,infer,allowedModels=(process.env.CODE_MODELS||process.env.AGENT_MODELS||'').split(',').filter(Boolean)}){
  const allow=new Set(allowedModels),busy=new Set();
- async function eligible(user){const [state,locks,access]=await Promise.all([inventory.get(),lockedModels(),db.modelAccess()]);const installed=new Set(state.models.map(m=>m.name));return approved.filter(m=>allow.has(m.name)&&installed.has(m.name)&&!locks.has(m.name)&&roleCanUse(user,m.name,access));}
+ async function eligible(user){const [state,locks,access,settings]=await Promise.all([inventory.get(),lockedModels(),db.modelAccess(),db.modelPresentation?db.modelPresentation():new Map()]);const installed=new Set(state.models.map(m=>m.name));return approved.filter(m=>allow.has(m.name)&&installed.has(m.name)&&!locks.has(m.name)&&roleCanUse(user,m.name,access)).map(m=>({...m,label:presentation(m,settings).label}));}
  return async({req,res,url,user,session,send,json})=>{
   if(!user||!db)return send(403,{error:'Sign in to use ThunderLink Code tasks'});
   if(req.method==='GET'&&url.pathname==='/api/code/models')return send(200,{models:(await eligible(user)).map(m=>({name:m.name,label:m.label})),default:'thunderlink-auto'});

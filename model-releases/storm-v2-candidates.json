@@ -1,0 +1,2468 @@
+[
+  {
+    "service": "firestorm",
+    "publicId": "firestorm::hf-bartowski-OpenCoder-8B-Instruct-GGUF:Q3_K_M",
+    "label": "Firestorm (Code generation & debugging)",
+    "version": "2.0",
+    "repo": "mradermacher/Qwen3-Coder-30B-A3B-Instruct-GGUF",
+    "revision": "e8ae3e1c21d36f9c57cee690115c06934aca03d9",
+    "file": "Qwen3-Coder-30B-A3B-Instruct.Q4_K_M.gguf",
+    "sha256": "050b8e7977edd2644093b691c899beb156deffdfe20cc33df7fa9ece3aaba257",
+    "bytes": 18556689152,
+    "quant": "Q4_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": true,
+      "repackDisabled": true
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "ThunderLink AI is a platform operated by Thunder Buddies Studios that offers multiple AI models including Thunder, Hurricane, Tornado, and Firestorm.",
+        "tool_calls": [],
+        "firstSeconds": 63.122,
+        "done": true,
+        "reason": "stop",
+        "tokens": 30,
+        "tokensPerSecond": 13.60471412414211,
+        "seconds": 65.325
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 0.405,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 19.59759602822054,
+        "seconds": 0.558
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 0.824,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 12.68286383677385,
+        "seconds": 1.691
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 0.7,
+        "done": true,
+        "reason": "stop",
+        "tokens": 46,
+        "tokensPerSecond": 14.596321282800869,
+        "seconds": 3.852
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "LZV3VYP5Vuxpuhupu2HF0TqOhLFTal5s",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 5.057,
+        "done": true,
+        "reason": "stop",
+        "tokens": 22,
+        "tokensPerSecond": 14.018131816316595,
+        "seconds": 5.057
+      }
+    ],
+    "gateway": {
+      "service": "firestorm",
+      "model": "firestorm::storm-v2-firestorm:Q4_K_M",
+      "first": 16.84,
+      "seconds": 20.357,
+      "content": "This assistant is operated by Thunder Buddies Studios through the ThunderLink AI platform. A database index can speed up a lookup by creating a structured reference point that allows the database to find and retrieve data more efficiently, rather than scanning every record in a table.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "thunderstorm",
+    "publicId": "thunderstorm::hf-bartowski-Qwen_Qwen3-8B-GGUF:Q3_K_M",
+    "label": "Thunderstorm (Advanced general assistance)",
+    "version": "2.0",
+    "repo": "bartowski/Qwen3.8-27B-GGUF",
+    "revision": "0c92138c51f112d2f0dc84d5f6d1ebe4b9912b9a",
+    "file": "Qwen3.8-27B-Q4_K_M.gguf",
+    "sha256": "880a52af8317974f7b4b064a6bc29ff49e188b91aa218e08eea3078b6b1cc673",
+    "bytes": 17442399968,
+    "quant": "Q4_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": true,
+      "repackDisabled": true
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "I am ThunderLink AI, a platform operated by Thunder Buddies Studios.",
+        "tool_calls": [],
+        "firstSeconds": 55.332,
+        "done": true,
+        "reason": "stop",
+        "tokens": 16,
+        "tokensPerSecond": 5.838193020878108,
+        "seconds": 58.074
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 2.482,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 6.9918172432196855,
+        "seconds": 2.911
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 5.543,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 5.766888726833491,
+        "seconds": 7.451
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 4.222,
+        "done": true,
+        "reason": "stop",
+        "tokens": 53,
+        "tokensPerSecond": 5.200725432509008,
+        "seconds": 14.412
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "nl0FAygxbVZHxQXj0QnHhmM44BORq4S9",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 36.081,
+        "done": true,
+        "reason": "stop",
+        "tokens": 26,
+        "tokensPerSecond": 4.35194442366112,
+        "seconds": 36.081
+      }
+    ],
+    "gateway": {
+      "service": "thunderstorm",
+      "model": "thunderstorm::storm-v2-thunderstorm:Q4_K_M",
+      "first": 101.948,
+      "seconds": 113.282,
+      "content": "This assistant is ThunderLink AI, operated by Thunder Buddies Studios. A database index accelerates lookups by creating an optimized data structure, such as a B-tree or hash table, that allows the system to locate specific rows directly rather than scanning the entire table sequentially.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "sandstorm",
+    "publicId": "sandstorm::hf-bartowski-Mistral-7B-Instruct-v0.3-GGUF:Q4_K_M",
+    "label": "Sandstorm (Writing & conversation)",
+    "version": "2.0",
+    "repo": "bartowski/Qwen_Qwen3.5-9B-GGUF",
+    "revision": "182be2fd6c7bc44887d88a91cb03ff009cc9f549",
+    "file": "Qwen_Qwen3.5-9B-Q5_K_M.gguf",
+    "sha256": "a686d88ec1e6881f9bf161526826cd6d6874b7f0e80e0f79acf6144a132c5d7e",
+    "bytes": 7111487520,
+    "quant": "Q5_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "I am ThunderLink AI, a platform operated by Thunder Buddies Studios that hosts multiple models including Thunder, Hurricane, Tornado, and Firestorm.",
+        "tool_calls": [],
+        "firstSeconds": 21.984,
+        "done": true,
+        "reason": "stop",
+        "tokens": 31,
+        "tokensPerSecond": 15.204135132391233,
+        "seconds": 24.023
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 0.856,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 22.86811955452903,
+        "seconds": 0.987
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 1.69,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 16.74266823337453,
+        "seconds": 2.346
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 1.447,
+        "done": true,
+        "reason": "stop",
+        "tokens": 53,
+        "tokensPerSecond": 16.496077512889507,
+        "seconds": 4.66
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "LHlfij0fYN6063YDJSUgmCDMU38ceII9",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 10.519,
+        "done": true,
+        "reason": "stop",
+        "tokens": 26,
+        "tokensPerSecond": 16.40623866155381,
+        "seconds": 10.519
+      }
+    ],
+    "gateway": {
+      "service": "sandstorm",
+      "model": "sandstorm::storm-v2-sandstorm:Q5_K_M",
+      "first": 35.085,
+      "seconds": 38.319,
+      "content": "I am ThunderLink AI, an assistant operated by Thunder Buddies Studios. A database index speeds up lookups by creating a separate data structure (like a sorted list or hash table) that allows the system to locate specific rows without scanning the entire table sequentially.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "railcode-coding",
+    "publicId": "coding::qwen2.5-coder:7b",
+    "label": "Hurricane (Coding & debugging)",
+    "version": "2.0",
+    "repo": "bartowski/mistralai_Devstral-Small-2-24B-Instruct-2512-GGUF",
+    "revision": "027695770ae1de77c2f6fb19f8e1ba9d65fcd15d",
+    "file": "mistralai_Devstral-Small-2-24B-Instruct-2512-Q4_K_M.gguf",
+    "sha256": "bfd11c8679c6b81eb43763505465d7dcfa72e460ab1c220ecc235a3efadd7f7f",
+    "bytes": 14334438272,
+    "quant": "Q4_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "This platform is ThunderLink AI, operated by Thunder Buddies Studios.",
+        "tool_calls": [],
+        "firstSeconds": 70.418,
+        "done": true,
+        "reason": "stop",
+        "tokens": 15,
+        "tokensPerSecond": 9.128268604780658,
+        "seconds": 72.06
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 0.62,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 13.843704575344361,
+        "seconds": 0.836
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you're learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 1.439,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 8.850048795950862,
+        "seconds": 2.682
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 1.365,
+        "done": true,
+        "reason": "stop",
+        "tokens": 47,
+        "tokensPerSecond": 8.774047189812697,
+        "seconds": 6.72
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "3jdcl9kPporEZeKgbDdyuXYXoqu0mdFj",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 3.836,
+        "done": true,
+        "reason": "stop",
+        "tokens": 12,
+        "tokensPerSecond": 9.914405631382397,
+        "seconds": 3.836
+      }
+    ],
+    "gateway": {
+      "service": "railcode-coding",
+      "model": "coding::storm-v2-railcode-coding:Q4_K_M",
+      "first": 39.251,
+      "seconds": 46.012,
+      "content": "ThunderLink AI is the platform operating this assistant, developed by Thunder Buddies Studios.\n\nA database index can speed up a lookup by providing a structured reference to quickly locate data without scanning the entire dataset, similar to how an index in a book helps find topics faster.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "typhoon",
+    "publicId": "typhoon::ministral-3:3b",
+    "label": "Typhoon (Multilingual assistance)",
+    "version": "2.0",
+    "repo": "mistralai/Ministral-3-14B-Instruct-2512-GGUF",
+    "revision": "74fac473c43357d7fb2671713608183cc72496d0",
+    "file": "Ministral-3-14B-Instruct-2512-Q5_K_M.gguf",
+    "sha256": "f16fef77021df0d4c22e69140a2038478370492f51867b6237699918ae711000",
+    "bytes": 9621091904,
+    "quant": "Q5_K_M",
+    "projector": {
+      "file": "Ministral-3-14B-Instruct-2512-BF16-mmproj.gguf",
+      "bytes": 879258784,
+      "sha256": "ab7616148b7081030fd38e410c9213ce8346a8b0588291c8ca279058e78cfae7"
+    },
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "ThunderLink AI is an advanced AI platform operated by **Thunder Buddies Studios**, featuring multiple specialized models like Thunder, Hurricane, Tornado, and Firestorm.",
+        "tool_calls": [],
+        "firstSeconds": 120.331,
+        "done": true,
+        "reason": "stop",
+        "tokens": 36,
+        "tokensPerSecond": 9.9573190582257,
+        "seconds": 123.946
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 0.973,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 13.583019414662417,
+        "seconds": 1.194
+      },
+      {
+        "test": "conversation",
+        "content": "You are **Alex**, and you're learning **Python**. 🚀",
+        "tool_calls": [],
+        "firstSeconds": 2.042,
+        "done": true,
+        "reason": "stop",
+        "tokens": 16,
+        "tokensPerSecond": 9.875403271350775,
+        "seconds": 3.662
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 1.976,
+        "done": true,
+        "reason": "stop",
+        "tokens": 47,
+        "tokensPerSecond": 10.440416763666283,
+        "seconds": 6.478
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "V5o1B0m3mCS6GvwcHUJtTiaQJ1r1VwXA",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 5.103,
+        "done": true,
+        "reason": "stop",
+        "tokens": 12,
+        "tokensPerSecond": 10.483123481585082,
+        "seconds": 5.103
+      }
+    ],
+    "gateway": {
+      "service": "typhoon",
+      "model": "typhoon::storm-v2-typhoon:Q5_K_M",
+      "first": 13.894,
+      "seconds": 23.965,
+      "content": "This assistant operates within **ThunderLink AI**, a browser and PWA platform developed by **Thunder Buddies Studios**.\n\nA database index speeds up lookups by acting as a sorted reference table (like a book’s index), allowing the system to locate records in **logarithmic time** (*O*(log *n*)) instead of scanning data linearly (*O*(*n*)). This reduces query time for frequent searches.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": {
+      "seconds": 42.62409723736346,
+      "content": "Red square",
+      "pass": true
+    }
+  },
+  {
+    "service": "railcode-phi",
+    "publicId": "phi::phi4-mini:latest",
+    "label": "Blizzard (Writing & explanations)",
+    "version": "2.0",
+    "repo": "bartowski/Qwen_Qwen3.5-9B-GGUF",
+    "revision": "182be2fd6c7bc44887d88a91cb03ff009cc9f549",
+    "file": "Qwen_Qwen3.5-9B-Q5_K_M.gguf",
+    "sha256": "a686d88ec1e6881f9bf161526826cd6d6874b7f0e80e0f79acf6144a132c5d7e",
+    "bytes": 7111487520,
+    "quant": "Q5_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "I am ThunderLink AI, a platform operated by Thunder Buddies Studios that hosts multiple models including Thunder, Hurricane, Tornado, and Firestorm.",
+        "tool_calls": [],
+        "firstSeconds": 22.401,
+        "done": true,
+        "reason": "stop",
+        "tokens": 31,
+        "tokensPerSecond": 12.297434477483993,
+        "seconds": 24.921
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 0.939,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 20.94036184945276,
+        "seconds": 1.082
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 1.977,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 15.17618167269115,
+        "seconds": 2.702
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 1.496,
+        "done": true,
+        "reason": "stop",
+        "tokens": 53,
+        "tokensPerSecond": 14.795067380365829,
+        "seconds": 5.079
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "SZT7gHT9HI0WJYflRZz48icfz9vm6g3f",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 11.536,
+        "done": true,
+        "reason": "stop",
+        "tokens": 26,
+        "tokensPerSecond": 15.24694181532435,
+        "seconds": 11.536
+      }
+    ],
+    "gateway": {
+      "service": "railcode-phi",
+      "model": "phi::storm-v2-railcode-phi:Q5_K_M",
+      "first": 36.555,
+      "seconds": 41.18,
+      "content": "I am ThunderLink AI, operated by Thunder Buddies Studios, which develops the platform, orchestration, and integrations while underlying models retain their upstream attribution. A database index speeds up lookups by organizing data in a separate structure—such as a B-tree or hash table—that allows the system to locate specific rows quickly without scanning the entire dataset.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "railcode-granite",
+    "publicId": "granite::granite3.3:2b",
+    "label": "Avalanche (Summaries & instructions)",
+    "version": "2.0",
+    "repo": "bartowski/Qwen_Qwen3.5-9B-GGUF",
+    "revision": "182be2fd6c7bc44887d88a91cb03ff009cc9f549",
+    "file": "Qwen_Qwen3.5-9B-Q5_K_M.gguf",
+    "sha256": "a686d88ec1e6881f9bf161526826cd6d6874b7f0e80e0f79acf6144a132c5d7e",
+    "bytes": 7111487520,
+    "quant": "Q5_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "I am ThunderLink AI, a platform operated by Thunder Buddies Studios that hosts multiple models including Thunder, Hurricane, Tornado, and Firestorm.",
+        "tool_calls": [],
+        "firstSeconds": 20.563,
+        "done": true,
+        "reason": "stop",
+        "tokens": 31,
+        "tokensPerSecond": 16.70309917923126,
+        "seconds": 22.419
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 0.778,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 26.36180701399812,
+        "seconds": 0.892
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 1.506,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 20.366183988106147,
+        "seconds": 2.046
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 1.516,
+        "done": true,
+        "reason": "stop",
+        "tokens": 53,
+        "tokensPerSecond": 16.20609752890648,
+        "seconds": 4.785
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "DOLMmDsu8iGci3jkDbxDBrQtyfRUa41l",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 9.713,
+        "done": true,
+        "reason": "stop",
+        "tokens": 26,
+        "tokensPerSecond": 20.03515398942298,
+        "seconds": 9.713
+      }
+    ],
+    "gateway": {
+      "service": "railcode-granite",
+      "model": "granite::storm-v2-railcode-granite:Q5_K_M",
+      "first": 34.162,
+      "seconds": 37.738,
+      "content": "I am ThunderLink AI, operated by Thunder Buddies Studios, which provides the platform, infrastructure, and tooling for this multi-model application. A database index speeds up lookups by organizing data into a separate, sorted structure (like a tree or hash table) that allows the system to locate specific records without scanning the entire underlying dataset.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "wildfire",
+    "publicId": "wildfire::llama3.2:3b",
+    "label": "Wildfire (Ideas & conversation)",
+    "version": "2.0",
+    "repo": "bartowski/Qwen_Qwen3.5-9B-GGUF",
+    "revision": "182be2fd6c7bc44887d88a91cb03ff009cc9f549",
+    "file": "Qwen_Qwen3.5-9B-Q5_K_M.gguf",
+    "sha256": "a686d88ec1e6881f9bf161526826cd6d6874b7f0e80e0f79acf6144a132c5d7e",
+    "bytes": 7111487520,
+    "quant": "Q5_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "I am ThunderLink AI, a platform operated by Thunder Buddies Studios that hosts multiple models including Thunder, Hurricane, Tornado, and Firestorm.",
+        "tool_calls": [],
+        "firstSeconds": 20.549,
+        "done": true,
+        "reason": "stop",
+        "tokens": 31,
+        "tokensPerSecond": 16.999649587868173,
+        "seconds": 22.374
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 0.773,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 24.539475836796125,
+        "seconds": 0.896
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 1.489,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 20.66107940991957,
+        "seconds": 2.023
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 1.306,
+        "done": true,
+        "reason": "stop",
+        "tokens": 53,
+        "tokensPerSecond": 16.958035581158278,
+        "seconds": 4.431
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "RBNbUOS0NJM6Ra2GswW9eAUFHZcLD9UN",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 10.446,
+        "done": true,
+        "reason": "stop",
+        "tokens": 26,
+        "tokensPerSecond": 16.802226165719063,
+        "seconds": 10.446
+      }
+    ],
+    "gateway": {
+      "service": "wildfire",
+      "model": "wildfire::storm-v2-wildfire:Q5_K_M",
+      "first": 34.485,
+      "seconds": 37.552,
+      "content": "ThunderLink AI is a multi-model application developed and operated by Thunder Buddies Studios. A database index speeds up lookups by organizing data in a specialized structure, such as a B-tree or hash table, which allows the system to locate specific records without scanning the entire dataset sequentially.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "maelstrom",
+    "publicId": "maelstrom::hf-bartowski-HuggingFaceTB_SmolLM3-3B-GGUF:Q5_K_M",
+    "label": "Maelstrom (Research & explanations)",
+    "version": "2.0",
+    "repo": "bartowski/Qwen_Qwen3.5-9B-GGUF",
+    "revision": "182be2fd6c7bc44887d88a91cb03ff009cc9f549",
+    "file": "Qwen_Qwen3.5-9B-Q5_K_M.gguf",
+    "sha256": "a686d88ec1e6881f9bf161526826cd6d6874b7f0e80e0f79acf6144a132c5d7e",
+    "bytes": 7111487520,
+    "quant": "Q5_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "I am ThunderLink AI, a platform operated by Thunder Buddies Studios that hosts multiple models including Thunder, Hurricane, Tornado, and Firestorm.",
+        "tool_calls": [],
+        "firstSeconds": 30.545,
+        "done": true,
+        "reason": "stop",
+        "tokens": 31,
+        "tokensPerSecond": 6.931685112775163,
+        "seconds": 35.016
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 0.513,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 11.887025707674264,
+        "seconds": 0.766
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 0.881,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 7.609992057935561,
+        "seconds": 2.326
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 0.834,
+        "done": true,
+        "reason": "stop",
+        "tokens": 53,
+        "tokensPerSecond": 7.861610731306313,
+        "seconds": 7.575
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "uYPGEa3PHCo4bpY1vVDxhC6y9w3g1Lrg",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 6.707,
+        "done": true,
+        "reason": "stop",
+        "tokens": 26,
+        "tokensPerSecond": 7.308116956855126,
+        "seconds": 6.707
+      }
+    ],
+    "gateway": {
+      "service": "maelstrom",
+      "model": "maelstrom::storm-v2-maelstrom:Q5_K_M",
+      "first": 83.082,
+      "seconds": 90.737,
+      "content": "I am ThunderLink AI, developed and operated by Thunder Buddies Studios. A database index speeds up lookups by creating a sorted structure, similar to a book's table of contents, that allows the system to jump directly to relevant data rather than scanning the entire table sequentially.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "landslide",
+    "publicId": "landslide::hf-bartowski-OLMo-2-1124-7B-Instruct-GGUF:Q4_K_M",
+    "label": "Landslide (Learning & analysis)",
+    "version": "2.0",
+    "repo": "bartowski/Qwen_Qwen3.5-9B-GGUF",
+    "revision": "182be2fd6c7bc44887d88a91cb03ff009cc9f549",
+    "file": "Qwen_Qwen3.5-9B-Q5_K_M.gguf",
+    "sha256": "a686d88ec1e6881f9bf161526826cd6d6874b7f0e80e0f79acf6144a132c5d7e",
+    "bytes": 7111487520,
+    "quant": "Q5_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "I am ThunderLink AI, a platform operated by Thunder Buddies Studios that hosts multiple models including Thunder, Hurricane, Tornado, and Firestorm.",
+        "tool_calls": [],
+        "firstSeconds": 6.255,
+        "done": true,
+        "reason": "stop",
+        "tokens": 31,
+        "tokensPerSecond": 7.6997667219062835,
+        "seconds": 10.278
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 1.171,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 15.586034912718203,
+        "seconds": 1.362
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 2.057,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 16.991434772198925,
+        "seconds": 2.705
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 1.559,
+        "done": true,
+        "reason": "stop",
+        "tokens": 53,
+        "tokensPerSecond": 12.675004750179244,
+        "seconds": 5.741
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "r4x13haM19gcSfd2rEB4djyMmig3Q47R",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 10.459,
+        "done": true,
+        "reason": "stop",
+        "tokens": 26,
+        "tokensPerSecond": 16.08977599937621,
+        "seconds": 10.459
+      }
+    ],
+    "gateway": {
+      "service": "landslide",
+      "model": "landslide::storm-v2-landslide:Q5_K_M",
+      "first": 113.691,
+      "seconds": 118.512,
+      "content": "I am ThunderLink AI, an assistant developed by Thunder Buddies Studios, which provides the platform, orchestration, and infrastructure while underlying third-party models retain their original attribution. A database index speeds up a lookup by creating a structured, sorted reference (similar to a book's index) that allows the system to locate specific data immediately via logarithmic search algorithms instead of scanning the entire dataset sequentially.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "whiteout",
+    "publicId": "whiteout::hf-bartowski-ibm-granite_granite-3.3-8b-instruct-GGUF:Q3_K_M",
+    "label": "Whiteout (Structured analysis)",
+    "version": "2.0",
+    "repo": "bartowski/Qwen_Qwen3.5-9B-GGUF",
+    "revision": "182be2fd6c7bc44887d88a91cb03ff009cc9f549",
+    "file": "Qwen_Qwen3.5-9B-Q5_K_M.gguf",
+    "sha256": "a686d88ec1e6881f9bf161526826cd6d6874b7f0e80e0f79acf6144a132c5d7e",
+    "bytes": 7111487520,
+    "quant": "Q5_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "I am ThunderLink AI, a platform operated by Thunder Buddies Studios that hosts multiple models including Thunder, Hurricane, Tornado, and Firestorm.",
+        "tool_calls": [],
+        "firstSeconds": 6.25,
+        "done": true,
+        "reason": "stop",
+        "tokens": 31,
+        "tokensPerSecond": 14.514290958158577,
+        "seconds": 8.385
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 0.884,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 18.02841277853898,
+        "seconds": 1.05
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 1.887,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 16.166342849920493,
+        "seconds": 2.566
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 1.511,
+        "done": true,
+        "reason": "stop",
+        "tokens": 53,
+        "tokensPerSecond": 14.99186761898027,
+        "seconds": 5.046
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "12izPFqAPD1SKE87gxZ7T64mmY3FURnp",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 11.724,
+        "done": true,
+        "reason": "stop",
+        "tokens": 26,
+        "tokensPerSecond": 14.065093251568257,
+        "seconds": 11.724
+      }
+    ],
+    "gateway": {
+      "service": "whiteout",
+      "model": "whiteout::storm-v2-whiteout:Q5_K_M",
+      "first": 38.219,
+      "seconds": 42.523,
+      "content": "I am ThunderLink AI, an assistant developed and operated by Thunder Buddies Studios. A database index speeds up lookups by creating a separate, sorted data structure (like a book's table of contents) that allows the system to locate specific rows directly without scanning the entire dataset.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "railcode-fast",
+    "publicId": "fast::qwen3:1.7b",
+    "label": "Lightning (Quick answers)",
+    "version": "2.0",
+    "repo": "google/gemma-4-E2B-it-qat-q4_0-gguf",
+    "revision": "675cff42a74c774d6cb76f76d8eacb49b48c9b93",
+    "file": "gemma-4-E2B_q4_0-it.gguf",
+    "sha256": "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634",
+    "bytes": 3349516256,
+    "quant": "q4_0",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "This platform is ThunderLink AI, operated by Thunder Buddies Studios.",
+        "tool_calls": [],
+        "firstSeconds": 3.643,
+        "done": true,
+        "reason": "stop",
+        "tokens": 15,
+        "tokensPerSecond": 42.76489287394335,
+        "seconds": 3.994
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 0.266,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 62.36746912810278,
+        "seconds": 0.313
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 0.368,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 43.77273197558277,
+        "seconds": 0.62
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 0.493,
+        "done": true,
+        "reason": "stop",
+        "tokens": 59,
+        "tokensPerSecond": 30.83044145534315,
+        "seconds": 2.406
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_dwmca2b9",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 0.915,
+        "done": true,
+        "reason": "stop",
+        "tokens": 17,
+        "tokensPerSecond": 34.34128367718385,
+        "seconds": 0.944
+      }
+    ],
+    "gateway": {
+      "service": "railcode-fast",
+      "model": "fast::storm-v2-railcode-fast:q4_0",
+      "first": 8.618,
+      "seconds": 10.209,
+      "content": "I am ThunderLink AI, a multi-model application developed and operated by Thunder Buddies Studios. A database index speeds up lookups by providing a fast lookup mechanism, much like the index in a book, allowing the system to locate specific data quickly without having to search through every single entry.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "railcode-huggingface",
+    "publicId": "huggingface::hf-bartowski-Qwen_Qwen3-0.6B-GGUF:Q4_K_M",
+    "label": "Tremor (Simple questions)",
+    "version": "2.0",
+    "repo": "google/gemma-4-E2B-it-qat-q4_0-gguf",
+    "revision": "675cff42a74c774d6cb76f76d8eacb49b48c9b93",
+    "file": "gemma-4-E2B_q4_0-it.gguf",
+    "sha256": "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634",
+    "bytes": 3349516256,
+    "quant": "q4_0",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "This platform is ThunderLink AI, operated by Thunder Buddies Studios.",
+        "tool_calls": [],
+        "firstSeconds": 2.298,
+        "done": true,
+        "reason": "stop",
+        "tokens": 15,
+        "tokensPerSecond": 57.514234773106345,
+        "seconds": 2.559
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 0.246,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 85.3898044573478,
+        "seconds": 0.281
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 0.277,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 64.62680955066742,
+        "seconds": 0.447
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 0.302,
+        "done": true,
+        "reason": "stop",
+        "tokens": 59,
+        "tokensPerSecond": 51.54873364856695,
+        "seconds": 1.446
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_w7xc0jti",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 0.629,
+        "done": true,
+        "reason": "stop",
+        "tokens": 17,
+        "tokensPerSecond": 56.57012032797359,
+        "seconds": 0.648
+      }
+    ],
+    "gateway": {
+      "service": "railcode-huggingface",
+      "model": "huggingface::storm-v2-railcode-huggingface:q4_0",
+      "first": 5.728,
+      "seconds": 6.832,
+      "content": "I am ThunderLink AI, an assistant operating within the ThunderLink AI platform created and operated by Thunder Buddies Studios. A database index speeds up a lookup by providing a sorted structure that allows the system to quickly narrow down the search space, avoiding the need to scan every single entry.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "tempest",
+    "publicId": "tempest::smollm2:1.7b",
+    "label": "Tempest (Short everyday answers)",
+    "version": "2.0",
+    "repo": "google/gemma-4-E2B-it-qat-q4_0-gguf",
+    "revision": "675cff42a74c774d6cb76f76d8eacb49b48c9b93",
+    "file": "gemma-4-E2B_q4_0-it.gguf",
+    "sha256": "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634",
+    "bytes": 3349516256,
+    "quant": "q4_0",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "This platform is ThunderLink AI, operated by Thunder Buddies Studios.",
+        "tool_calls": [],
+        "firstSeconds": 2.295,
+        "done": true,
+        "reason": "stop",
+        "tokens": 15,
+        "tokensPerSecond": 54.711977910950786,
+        "seconds": 2.569
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 0.233,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 74.68259895444362,
+        "seconds": 0.273
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 0.294,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 59.80373501508686,
+        "seconds": 0.478
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 0.271,
+        "done": true,
+        "reason": "stop",
+        "tokens": 59,
+        "tokensPerSecond": 57.876387807112714,
+        "seconds": 1.291
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_ha6red91",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 0.605,
+        "done": true,
+        "reason": "stop",
+        "tokens": 17,
+        "tokensPerSecond": 56.52930046653299,
+        "seconds": 0.624
+      }
+    ],
+    "gateway": {
+      "service": "tempest",
+      "model": "tempest::storm-v2-tempest:q4_0",
+      "first": 6.049,
+      "seconds": 7.128,
+      "content": "I am ThunderLink AI, a multi-model application developed and operated by Thunder Buddies Studios. A database index speeds up lookups by creating a special data structure that allows the system to quickly locate desired information without having to search every single record.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "monsoon",
+    "publicId": "monsoon::gemma3:4b",
+    "label": "Monsoon (Creative writing)",
+    "version": "2.0",
+    "repo": "google/gemma-4-12B-it-qat-q4_0-gguf",
+    "revision": "29d097773436b69ff9feafd636ab4cf873786537",
+    "file": "gemma-4-12b-it-qat-q4_0.gguf",
+    "sha256": "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b",
+    "bytes": 6975879296,
+    "quant": "q4_0",
+    "projector": {
+      "file": "mmproj-gemma-4-12b-it-qat-q4_0.gguf",
+      "bytes": 175115616,
+      "sha256": "cb018338a7538a9814d994bfe54644c71eb7ed54e31eae2f721e45fd3c260da7"
+    },
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "This platform is ThunderLink AI, which is operated by Thunder Buddies Studios.",
+        "tool_calls": [],
+        "firstSeconds": 6.264,
+        "done": true,
+        "reason": "stop",
+        "tokens": 21,
+        "tokensPerSecond": 18.29048424492526,
+        "seconds": 7.176
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 1.336,
+        "done": true,
+        "reason": "stop",
+        "tokens": 7,
+        "tokensPerSecond": 22.16971869794075,
+        "seconds": 1.439
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex, and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 1.486,
+        "done": true,
+        "reason": "stop",
+        "tokens": 16,
+        "tokensPerSecond": 20.37746710631052,
+        "seconds": 2.064
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 1.401,
+        "done": true,
+        "reason": "stop",
+        "tokens": 63,
+        "tokensPerSecond": 18.918265585422724,
+        "seconds": 4.511
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_m7xnik0t",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 2.766,
+        "done": true,
+        "reason": "stop",
+        "tokens": 21,
+        "tokensPerSecond": 17.249777601081643,
+        "seconds": 2.823
+      }
+    ],
+    "gateway": {
+      "service": "monsoon",
+      "model": "monsoon::storm-v2-monsoon:q4_0",
+      "first": 17.243,
+      "seconds": 20.682,
+      "content": "I am ThunderLink AI, a browser and PWA application developed and operated by Thunder Buddies Studios. A database index speeds up a lookup by creating a sorted data structure that allows the system to quickly locate specific records without scanning every row in a table.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": {
+      "seconds": 2.0634770770557225,
+      "content": "Red square.",
+      "pass": true
+    }
+  },
+  {
+    "service": "railcode-vision",
+    "publicId": "vision::qwen3.5:2b",
+    "label": "Cyclone (Visual understanding)",
+    "version": "2.0",
+    "repo": "google/gemma-4-12B-it-qat-q4_0-gguf",
+    "revision": "29d097773436b69ff9feafd636ab4cf873786537",
+    "file": "gemma-4-12b-it-qat-q4_0.gguf",
+    "sha256": "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b",
+    "bytes": 6975879296,
+    "quant": "q4_0",
+    "projector": {
+      "file": "mmproj-gemma-4-12b-it-qat-q4_0.gguf",
+      "bytes": 175115616,
+      "sha256": "cb018338a7538a9814d994bfe54644c71eb7ed54e31eae2f721e45fd3c260da7"
+    },
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "This platform is ThunderLink AI, which is operated by Thunder Buddies Studios.",
+        "tool_calls": [],
+        "firstSeconds": 6.184,
+        "done": true,
+        "reason": "stop",
+        "tokens": 21,
+        "tokensPerSecond": 16.42086200142158,
+        "seconds": 7.202
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 1.359,
+        "done": true,
+        "reason": "stop",
+        "tokens": 7,
+        "tokensPerSecond": 16.953626986299046,
+        "seconds": 1.484
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex, and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 1.637,
+        "done": true,
+        "reason": "stop",
+        "tokens": 16,
+        "tokensPerSecond": 15.553429920133135,
+        "seconds": 2.413
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 1.59,
+        "done": true,
+        "reason": "stop",
+        "tokens": 63,
+        "tokensPerSecond": 16.154633174436704,
+        "seconds": 5.216
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_h1y87gn0",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 2.815,
+        "done": true,
+        "reason": "stop",
+        "tokens": 21,
+        "tokensPerSecond": 16.50665689891795,
+        "seconds": 2.89
+      }
+    ],
+    "gateway": {
+      "service": "railcode-vision",
+      "model": "vision::storm-v2-railcode-vision:q4_0",
+      "first": 20.399,
+      "seconds": 25.808,
+      "content": "I am an assistant running within ThunderLink AI, a browser and PWA application developed by Thunder Buddies Studios.\n\nA database index speeds up a lookup by providing a structured pointer system, such as a B-tree, that allows the system to find data without scanning every row in a table. This significantly reduces the amount of disk I/O and processing time required to locate specific records.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": {
+      "seconds": 2.113329802872613,
+      "content": "Red square.",
+      "pass": true
+    }
+  },
+  {
+    "service": "railcode-modern",
+    "publicId": "modern::qwen3.5:4b",
+    "label": "Thunder (Advanced assistance)",
+    "version": "2.0",
+    "repo": "bartowski/Qwen3.8-27B-GGUF",
+    "revision": "0c92138c51f112d2f0dc84d5f6d1ebe4b9912b9a",
+    "file": "Qwen3.8-27B-Q4_K_M.gguf",
+    "sha256": "880a52af8317974f7b4b064a6bc29ff49e188b91aa218e08eea3078b6b1cc673",
+    "bytes": 17442399968,
+    "quant": "Q4_K_M",
+    "projector": {
+      "file": "mmproj-Qwen3.8-27B-f16.gguf",
+      "bytes": 927607008,
+      "sha256": "cb0a71fe9b84af2552fc6260acf8e9773a29d115c683aba01c72a7ac537b212b"
+    },
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": true,
+      "repackDisabled": true
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "I am ThunderLink AI, a platform operated by Thunder Buddies Studios.",
+        "tool_calls": [],
+        "firstSeconds": 71.977,
+        "done": true,
+        "reason": "stop",
+        "tokens": 16,
+        "tokensPerSecond": 7.296157888856715,
+        "seconds": 74.17
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 1.975,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 10.23084189597962,
+        "seconds": 2.268
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 4.197,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 7.787208165524897,
+        "seconds": 5.609
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 3.257,
+        "done": true,
+        "reason": "stop",
+        "tokens": 53,
+        "tokensPerSecond": 7.100688431839755,
+        "seconds": 10.721
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "Iv0YCHmDxjheWMu04cGCYlIjBQ0PAZqR",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 25.141,
+        "done": true,
+        "reason": "stop",
+        "tokens": 26,
+        "tokensPerSecond": 7.292223516747713,
+        "seconds": 25.141
+      }
+    ],
+    "gateway": {
+      "service": "railcode-modern",
+      "model": "modern::storm-v2-railcode-modern:Q4_K_M",
+      "first": 80.978,
+      "seconds": 94.424,
+      "content": "I am ThunderLink AI, a multi-model application created and operated by Thunder Buddies Studios. My identity is based on the platform and studio that develop the interfaces, routing, and infrastructure for this assistant.\n\nA database index speeds up lookups by creating a sorted, optimized structure that allows the system to locate specific records directly rather than scanning every row in the table, significantly reducing the amount of data that must be examined.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": {
+      "seconds": 11.182715827831998,
+      "content": "Red square",
+      "pass": true
+    }
+  },
+  {
+    "service": "railcode-reasoning",
+    "publicId": "reasoning::deepseek-r1:7b",
+    "label": "Tsunami (Step-by-step reasoning)",
+    "version": "2.0",
+    "repo": "bartowski/Qwen3.8-27B-GGUF",
+    "revision": "0c92138c51f112d2f0dc84d5f6d1ebe4b9912b9a",
+    "file": "Qwen3.8-27B-Q4_K_M.gguf",
+    "sha256": "880a52af8317974f7b4b064a6bc29ff49e188b91aa218e08eea3078b6b1cc673",
+    "bytes": 17442399968,
+    "quant": "Q4_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": true,
+      "repackDisabled": true
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "I am ThunderLink AI, a platform operated by Thunder Buddies Studios.",
+        "tool_calls": [],
+        "firstSeconds": 55.843,
+        "done": true,
+        "reason": "stop",
+        "tokens": 16,
+        "tokensPerSecond": 6.767199047855095,
+        "seconds": 58.207
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 2.053,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 9.573317250160352,
+        "seconds": 2.367
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 4.413,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 7.225039622774113,
+        "seconds": 5.935
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 3.371,
+        "done": true,
+        "reason": "stop",
+        "tokens": 53,
+        "tokensPerSecond": 6.681962898464044,
+        "seconds": 11.302
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "a0sXTTr0MhU0iTnAzf41QSruygGgFk27",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 25.924,
+        "done": true,
+        "reason": "stop",
+        "tokens": 26,
+        "tokensPerSecond": 6.360681982536503,
+        "seconds": 25.924
+      }
+    ],
+    "gateway": {
+      "service": "railcode-reasoning",
+      "model": "reasoning::storm-v2-railcode-reasoning:Q4_K_M",
+      "first": 84.017,
+      "seconds": 92.336,
+      "content": "I am ThunderLink AI, a multi-model application operated by Thunder Buddies Studios. A database index speeds up lookups by creating a separate, sorted data structure that allows the system to locate specific records without scanning every row in the main table.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "earthquake",
+    "publicId": "earthquake::qwen2.5:7b",
+    "label": "Earthquake (Analysis & explanations)",
+    "version": "2.0",
+    "repo": "bartowski/Qwen3.8-27B-GGUF",
+    "revision": "0c92138c51f112d2f0dc84d5f6d1ebe4b9912b9a",
+    "file": "Qwen3.8-27B-Q4_K_M.gguf",
+    "sha256": "880a52af8317974f7b4b064a6bc29ff49e188b91aa218e08eea3078b6b1cc673",
+    "bytes": 17442399968,
+    "quant": "Q4_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": true,
+      "repackDisabled": true
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "I am ThunderLink AI, a platform operated by Thunder Buddies Studios.",
+        "tool_calls": [],
+        "firstSeconds": 48.631,
+        "done": true,
+        "reason": "stop",
+        "tokens": 16,
+        "tokensPerSecond": 5.971646621839506,
+        "seconds": 51.309
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 2.197,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 9.473943497400981,
+        "seconds": 2.513
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 4.705,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 6.2780765571484745,
+        "seconds": 6.458
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 3.66,
+        "done": true,
+        "reason": "stop",
+        "tokens": 53,
+        "tokensPerSecond": 5.955491131374763,
+        "seconds": 12.561
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "CGH4JdTItKdbLqJYQYJagwKJRc6een4q",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 27.48,
+        "done": true,
+        "reason": "stop",
+        "tokens": 26,
+        "tokensPerSecond": 6.059882831247153,
+        "seconds": 27.48
+      }
+    ],
+    "gateway": {
+      "service": "earthquake",
+      "model": "earthquake::storm-v2-earthquake:Q4_K_M",
+      "first": 85.325,
+      "seconds": 93.068,
+      "content": "I am ThunderLink AI, operated by Thunder Buddies Studios. A database index speeds up lookups by providing a structured, sorted reference that directs the system to specific data locations without requiring a full scan of the entire table.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "supercell",
+    "publicId": "supercell::hf-bartowski-Qwen_Qwen3-4B-Instruct-2507-GGUF:Q5_K_M",
+    "label": "Supercell (Planning & complex instructions)",
+    "version": "2.0",
+    "repo": "bartowski/Qwen3.8-27B-GGUF",
+    "revision": "0c92138c51f112d2f0dc84d5f6d1ebe4b9912b9a",
+    "file": "Qwen3.8-27B-Q4_K_M.gguf",
+    "sha256": "880a52af8317974f7b4b064a6bc29ff49e188b91aa218e08eea3078b6b1cc673",
+    "bytes": 17442399968,
+    "quant": "Q4_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": true,
+      "repackDisabled": true
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "I am ThunderLink AI, a platform operated by Thunder Buddies Studios.",
+        "tool_calls": [],
+        "firstSeconds": 36.863,
+        "done": true,
+        "reason": "stop",
+        "tokens": 16,
+        "tokensPerSecond": 2.69505684464429,
+        "seconds": 42.798
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 3.279,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 3.833126131570777,
+        "seconds": 4.062
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 8.203,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 2.148231068420769,
+        "seconds": 13.323
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 7.945,
+        "done": true,
+        "reason": "stop",
+        "tokens": 53,
+        "tokensPerSecond": 1.8054206221275078,
+        "seconds": 37.3
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "MbaE6eYA2CWFYEEyJvk3etJ96oKKHmS4",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 62.49,
+        "done": true,
+        "reason": "stop",
+        "tokens": 26,
+        "tokensPerSecond": 1.9521580130755545,
+        "seconds": 62.49
+      }
+    ],
+    "gateway": {
+      "service": "supercell",
+      "model": "supercell::storm-v2-supercell:Q4_K_M",
+      "first": 127.023,
+      "seconds": 161.858,
+      "content": "ThunderLink AI is a browser and PWA application developed and operated by Thunder Buddies Studios. The underlying model lineup consists of third-party models whose upstream attribution and licenses are retained.\n\nA database index speeds up lookups by creating a sorted data structure, similar to an index in a book, that allows the system to locate specific records directly rather than performing a slower, exhaustive scan of every row in the table.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "volcano",
+    "publicId": "volcano::hf-bartowski-microsoft_Phi-4-mini-reasoning-GGUF:Q4_K_M",
+    "label": "Volcano (Math & logical reasoning)",
+    "version": "2.0",
+    "repo": "bartowski/Qwen3.8-27B-GGUF",
+    "revision": "0c92138c51f112d2f0dc84d5f6d1ebe4b9912b9a",
+    "file": "Qwen3.8-27B-Q4_K_M.gguf",
+    "sha256": "880a52af8317974f7b4b064a6bc29ff49e188b91aa218e08eea3078b6b1cc673",
+    "bytes": 17442399968,
+    "quant": "Q4_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": true,
+      "repackDisabled": true
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "I am ThunderLink AI, a platform operated by Thunder Buddies Studios.",
+        "tool_calls": [],
+        "firstSeconds": 44.112,
+        "done": true,
+        "reason": "stop",
+        "tokens": 16,
+        "tokensPerSecond": 7.062471088008983,
+        "seconds": 46.384
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 2.079,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 8.915516565029778,
+        "seconds": 2.419
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 4.272,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 6.959118342970658,
+        "seconds": 5.852
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 3.406,
+        "done": true,
+        "reason": "stop",
+        "tokens": 53,
+        "tokensPerSecond": 6.509523494282735,
+        "seconds": 11.548
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "ks2l21M9cjhUyxqwrPXj267YLybVxzfk",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 25.937,
+        "done": true,
+        "reason": "stop",
+        "tokens": 26,
+        "tokensPerSecond": 6.339009754029354,
+        "seconds": 25.937
+      }
+    ],
+    "gateway": {
+      "service": "volcano",
+      "model": "volcano::storm-v2-volcano:Q4_K_M",
+      "first": 81.492,
+      "seconds": 88.433,
+      "content": "ThunderLink AI is a multi-model browser application developed and operated by Thunder Buddies Studios. A database index speeds up lookups by providing a sorted reference to data, allowing the system to find specific records without scanning the entire table.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "tsunamicrest",
+    "publicId": "tsunamicrest::hf-bartowski-deepseek-ai_DeepSeek-R1-0528-Qwen3-8B-GGUF:Q3_K_M",
+    "label": "Storm Surge (Detailed reasoning)",
+    "version": "2.0",
+    "repo": "bartowski/Qwen3.8-27B-GGUF",
+    "revision": "0c92138c51f112d2f0dc84d5f6d1ebe4b9912b9a",
+    "file": "Qwen3.8-27B-Q4_K_M.gguf",
+    "sha256": "880a52af8317974f7b4b064a6bc29ff49e188b91aa218e08eea3078b6b1cc673",
+    "bytes": 17442399968,
+    "quant": "Q4_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": true,
+      "repackDisabled": true
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "I am ThunderLink AI, a platform operated by Thunder Buddies Studios.",
+        "tool_calls": [],
+        "firstSeconds": 39.105,
+        "done": true,
+        "reason": "stop",
+        "tokens": 16,
+        "tokensPerSecond": 6.523149229677231,
+        "seconds": 41.557
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 2.176,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 8.95225761016499,
+        "seconds": 2.512
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 4.667,
+        "done": true,
+        "reason": "stop",
+        "tokens": 11,
+        "tokensPerSecond": 5.997073428167055,
+        "seconds": 6.502
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 3.664,
+        "done": true,
+        "reason": "stop",
+        "tokens": 53,
+        "tokensPerSecond": 5.712628282187884,
+        "seconds": 12.942
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "uGBc4Ln3BVzYSgxqrYRLf0VHNHyfW5rI",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 26.867,
+        "done": true,
+        "reason": "stop",
+        "tokens": 26,
+        "tokensPerSecond": 6.765766056463961,
+        "seconds": 26.867
+      }
+    ],
+    "gateway": {
+      "service": "tsunamicrest",
+      "model": "tsunamicrest::storm-v2-tsunamicrest:Q4_K_M",
+      "first": 83.589,
+      "seconds": 96.819,
+      "content": "This assistant is powered by the ThunderLink AI platform, which is developed and operated by Thunder Buddies Studios. A database index speeds up a lookup by creating a separate, optimized data structure (like a sorted list or tree) that allows the system to find specific records without scanning the entire table, much like a book’s table of contents lets you skip directly to a chapter instead of reading every page.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "hailstorm",
+    "publicId": "hailstorm::granite4:3b",
+    "label": "Hailstorm (Structured tasks)",
+    "version": "2.0",
+    "repo": "mistralai/Ministral-3-14B-Instruct-2512-GGUF",
+    "revision": "74fac473c43357d7fb2671713608183cc72496d0",
+    "file": "Ministral-3-14B-Instruct-2512-Q5_K_M.gguf",
+    "sha256": "f16fef77021df0d4c22e69140a2038478370492f51867b6237699918ae711000",
+    "bytes": 9621091904,
+    "quant": "Q5_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "ThunderLink AI is an advanced AI platform operated by **Thunder Buddies Studios**, featuring multiple specialized models like Thunder, Hurricane, Tornado, and Firestorm.",
+        "tool_calls": [],
+        "firstSeconds": 23.691,
+        "done": true,
+        "reason": "stop",
+        "tokens": 36,
+        "tokensPerSecond": 11.209132204552963,
+        "seconds": 26.901
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 0.878,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 17.333525928065868,
+        "seconds": 1.052
+      },
+      {
+        "test": "conversation",
+        "content": "You are **Alex**, and you're learning **Python**. 🚀",
+        "tool_calls": [],
+        "firstSeconds": 1.957,
+        "done": true,
+        "reason": "stop",
+        "tokens": 16,
+        "tokensPerSecond": 11.786971124130803,
+        "seconds": 3.315
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 1.853,
+        "done": true,
+        "reason": "stop",
+        "tokens": 47,
+        "tokensPerSecond": 10.856820254483868,
+        "seconds": 6.181
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "LBnvSuWTc3m83xVC3q3eApNNou3BK3H5",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 4.748,
+        "done": true,
+        "reason": "stop",
+        "tokens": 12,
+        "tokensPerSecond": 11.638778859322079,
+        "seconds": 4.748
+      }
+    ],
+    "gateway": {
+      "service": "hailstorm",
+      "model": "hailstorm::storm-v2-hailstorm:Q5_K_M",
+      "first": 125.249,
+      "seconds": 131.541,
+      "content": "This assistant is powered by **ThunderLink AI**, a browser/PWA platform developed by **Thunder Buddies Studios**.\n\nA database index speeds up lookups by creating a structured reference (like a table of contents) that allows the system to locate data directly—similar to finding a word in a dictionary via its index rather than scanning every page.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "waterspout",
+    "publicId": "waterspout::hf-bartowski-Falcon3-3B-Instruct-GGUF:Q5_K_M",
+    "label": "Waterspout (Multilingual questions)",
+    "version": "2.0",
+    "repo": "mistralai/Ministral-3-14B-Instruct-2512-GGUF",
+    "revision": "74fac473c43357d7fb2671713608183cc72496d0",
+    "file": "Ministral-3-14B-Instruct-2512-Q5_K_M.gguf",
+    "sha256": "f16fef77021df0d4c22e69140a2038478370492f51867b6237699918ae711000",
+    "bytes": 9621091904,
+    "quant": "Q5_K_M",
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "ThunderLink AI is an advanced AI platform operated by **Thunder Buddies Studios**, featuring multiple specialized models like Thunder, Hurricane, Tornado, and Firestorm.",
+        "tool_calls": [],
+        "firstSeconds": 5.799,
+        "done": true,
+        "reason": "stop",
+        "tokens": 36,
+        "tokensPerSecond": 13.762867325194383,
+        "seconds": 8.415
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 0.758,
+        "done": true,
+        "reason": "stop",
+        "tokens": 3,
+        "tokensPerSecond": 18.250284400265237,
+        "seconds": 0.922
+      },
+      {
+        "test": "conversation",
+        "content": "You are **Alex**, and you're learning **Python**. 🚀",
+        "tool_calls": [],
+        "firstSeconds": 1.779,
+        "done": true,
+        "reason": "stop",
+        "tokens": 16,
+        "tokensPerSecond": 14.002623741623585,
+        "seconds": 2.921
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 1.652,
+        "done": true,
+        "reason": "stop",
+        "tokens": 47,
+        "tokensPerSecond": 14.112974057050646,
+        "seconds": 4.982
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "HKyYWHh4CFVFXKGrBvU7AgaHNMlLzY0A",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 4.096,
+        "done": true,
+        "reason": "stop",
+        "tokens": 12,
+        "tokensPerSecond": 14.864841429304052,
+        "seconds": 4.096
+      }
+    ],
+    "gateway": {
+      "service": "waterspout",
+      "model": "waterspout::storm-v2-waterspout:Q5_K_M",
+      "first": 42.531,
+      "seconds": 49.615,
+      "content": "This assistant is powered by **ThunderLink AI**, a browser/PWA application developed by **Thunder Buddies Studios**, which orchestrates AI interfaces, routing, and tools.\n\nA database index speeds up lookups by creating a **sorted reference structure** (like a phone book) that allows the system to locate data in **logarithmic time (O(log n))** instead of scanning every row linearly (O(n)), drastically reducing search time for queries.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  },
+  {
+    "service": "railcode",
+    "publicId": "qwen3:4b",
+    "label": "Tornado (Everyday questions)",
+    "version": "2.0",
+    "repo": "google/gemma-4-12B-it-qat-q4_0-gguf",
+    "revision": "29d097773436b69ff9feafd636ab4cf873786537",
+    "file": "gemma-4-12b-it-qat-q4_0.gguf",
+    "sha256": "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b",
+    "bytes": 6975879296,
+    "quant": "q4_0",
+    "projector": {
+      "file": "mmproj-gemma-4-12b-it-qat-q4_0.gguf",
+      "bytes": 175115616,
+      "sha256": "cb018338a7538a9814d994bfe54644c71eb7ed54e31eae2f721e45fd3c260da7"
+    },
+    "runtime": {
+      "context": 4096,
+      "threads": 8,
+      "mmap": false,
+      "repackDisabled": false
+    },
+    "nativeTests": [
+      {
+        "test": "identity",
+        "content": "This platform is ThunderLink AI, which is operated by Thunder Buddies Studios.",
+        "tool_calls": [],
+        "firstSeconds": 7.914,
+        "done": true,
+        "reason": "stop",
+        "tokens": 21,
+        "tokensPerSecond": 11.571918370585726,
+        "seconds": 9.372
+      },
+      {
+        "test": "arithmetic",
+        "content": "45",
+        "tool_calls": [],
+        "firstSeconds": 2.025,
+        "done": true,
+        "reason": "stop",
+        "tokens": 7,
+        "tokensPerSecond": 13.193482419684678,
+        "seconds": 2.202
+      },
+      {
+        "test": "conversation",
+        "content": "Your name is Alex, and you are learning Python.",
+        "tool_calls": [],
+        "firstSeconds": 2.49,
+        "done": true,
+        "reason": "stop",
+        "tokens": 16,
+        "tokensPerSecond": 12.133529492060122,
+        "seconds": 3.459
+      },
+      {
+        "test": "coding",
+        "content": "```python\ndef unique_ordered(items):\n    seen = set()\n    result = []\n    for item in items:\n        if item not in seen:\n            seen.add(item)\n            result.append(item)\n    return result\n```",
+        "tool_calls": [],
+        "firstSeconds": 2.465,
+        "done": true,
+        "reason": "stop",
+        "tokens": 63,
+        "tokensPerSecond": 11.922377375036925,
+        "seconds": 7.405
+      },
+      {
+        "test": "tool",
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call_c5de1do9",
+            "function": {
+              "index": 0,
+              "name": "read_file",
+              "arguments": {
+                "path": "package.json"
+              }
+            }
+          }
+        ],
+        "firstSeconds": 3.78,
+        "done": true,
+        "reason": "stop",
+        "tokens": 21,
+        "tokensPerSecond": 12.072733042552935,
+        "seconds": 3.865
+      }
+    ],
+    "gateway": {
+      "service": "railcode",
+      "model": "storm-v2-railcode:q4_0",
+      "first": 113.563,
+      "seconds": 118.934,
+      "content": "I am the ThunderLink AI assistant, a platform created and operated by Thunder Buddies Studios. A database index speeds up a lookup by creating a structured map of data, allowing the system to locate specific entries directly rather than searching through every individual record.",
+      "done": true,
+      "reason": "stop",
+      "pass": true
+    },
+    "vision": null
+  }
+]
