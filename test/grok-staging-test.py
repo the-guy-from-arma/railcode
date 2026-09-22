@@ -6,6 +6,14 @@ sys.path.insert(0, str(Path(__file__).parents[1] / 'experiments/distributed-rpc'
 import grok_stage as stage
 
 class ManifestTests(unittest.TestCase):
+    def test_measured_unequal_layers_leave_memory_headroom(self):
+        # Actual pinned GGUF tensor offsets: first eight blocks are larger.
+        measured=[1198325760]*8+[984416256]*56
+        result=stage.memory_plan(measured)
+        self.assertEqual(len(result['workerWeightBytes']),9)
+        self.assertLessEqual(max(result['workerWeightBytes']),7000000000)
+        self.assertEqual(sum(result['workerWeightBytes'])+result['cpuLayerBytes'],sum(measured))
+        with self.assertRaises(ValueError):stage.memory_plan([1500000000]*64)
     def test_complete_pinned_model(self):
         self.assertEqual(len(stage.validate_manifest(stage.MANIFEST)), 9)
 

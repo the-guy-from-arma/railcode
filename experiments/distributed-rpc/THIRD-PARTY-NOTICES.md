@@ -17,3 +17,9 @@ Grok-1 base weights, not a current xAI hosted product or Thunder Buddies-trained
 foundation checkpoint. Download occurs only on Railway.
 https://huggingface.co/xai-org/grok-1
 https://huggingface.co/Arki05/Grok-1-GGUF
+
+Legacy GGUF conversion uses gguf 0.19.0 (llama.cpp project, MIT) and NumPy
+2.5.3 (BSD-3-Clause), installed on Railway only. Their distributions retain
+their license files. The independently implemented converter concatenates
+expert tensors without dequantization or requantization, and verifies the
+output tensor bytes. This changes file packaging, not numerical model weights.

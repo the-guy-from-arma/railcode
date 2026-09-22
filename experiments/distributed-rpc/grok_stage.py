@@ -11,6 +11,19 @@ import service as control
 
 MANIFEST = json.loads(Path(__file__).with_name('grok-manifest.json').read_text())
 ROOT = Path('/tmp/thunderlink-grok')
+CPU_LAYERS = 4
+WORKER_LAYERS = (6,7,7,7,7,7,7,6,6)
+
+
+def memory_plan(layer_bytes):
+    if len(layer_bytes)!=64 or CPU_LAYERS+sum(WORKER_LAYERS)!=64:
+        raise ValueError('Incomplete layer allocation')
+    cursor=CPU_LAYERS;workers=[]
+    for count in WORKER_LAYERS:
+        workers.append(sum(layer_bytes[cursor:cursor+count]));cursor+=count
+    if any(size>7000000000 for size in workers):
+        raise ValueError('Worker weights leave insufficient inference memory')
+    return {'cpuLayerBytes':sum(layer_bytes[:CPU_LAYERS]),'workerWeightBytes':workers}
 
 
 def validate_manifest(manifest):
@@ -35,6 +48,14 @@ def stage():
             raise RuntimeError('Staging requires Railway and a mounted results volume')
         files = validate_manifest(MANIFEST)
         ROOT.mkdir(parents=True, exist_ok=True)
+        compatible_file=Path('/data/grok-compatible-manifest.json')
+        compatible_root=Path('/tmp/thunderlink-grok-compatible')
+        if compatible_file.exists():
+            saved=json.loads(compatible_file.read_text())
+            if saved.get('state')=='complete' and saved.get('tensorBytesPreserved') and all(
+                (compatible_root/item['path']).is_file() and (compatible_root/item['path']).stat().st_size==item['bytes'] for item in saved['files']):
+                control.state.update(state='staged',verified=True,compatible=True,publicEnabled=False)
+                return
         archive=Path('/data/grok-archive-manifest.json')
         if archive.exists() and not any(ROOT.glob('*.gguf')):
             from grok_archive import verify
@@ -83,7 +104,13 @@ def stage():
                     time.sleep(5 * (attempt + 1))
             completed += item['size']
             control.state.update(completedFiles=index + 1, downloadedBytes=completed)
-        control.state.update(state='staged', verified=True, storage='Railway temporary disk; weights do not survive redeployment', model='Grok-1 IQ1_S', publicEnabled=False)
+        proof=Path('/data/grok-archive-final-status.json')
+        if archive.exists() and proof.exists() and json.loads(proof.read_text()).get('state')=='complete':
+            from grok_convert import convert
+            result=convert([ROOT/Path(item['path']).name for item in files],compatible_root,release_sources=True,
+                report=lambda progress:control.state.update(**progress))
+            compatible_file.write_text(json.dumps(result,indent=2))
+        control.state.update(state='staged', verified=True, storage='Verified volume archive' if archive.exists() else 'Railway temporary disk', model='Grok-1 IQ1_S', publicEnabled=False)
     except Exception as error:
         control.state.update(state='failed', error=str(error))
     finally:
@@ -101,14 +128,18 @@ def infer():
         for i, host in enumerate(workers):
             control.tunnel('127.0.0.1', 52001 + i, (host, 50053))
         log = Path('/data/grok-inference.log')
-        process = control.spawn(['llama-server', '-m', str(ROOT / Path(MANIFEST['files'][0]['path']).name),
+        compatible=json.loads(Path('/data/grok-compatible-manifest.json').read_text())
+        if compatible.get('state')!='complete' or not compatible.get('tensorBytesPreserved'):
+            raise ValueError('Verified legacy expert conversion required')
+        model_path=Path('/tmp/thunderlink-grok-compatible')/compatible['files'][0]['path']
+        process = control.spawn(['llama-server', '-m', str(model_path),
             '--host', '127.0.0.1', '--port', '8081', '-c', '512', '-t', '2', '-tb', '2',
-            '--parallel', '1', '--no-warmup', '--no-mmap', '--no-repack', '-b', '32', '-ub', '16',
+            '--parallel', '1', '--no-warmup', '--load-mode', 'none', '--no-repack', '-b', '32', '-ub', '16',
             '--rpc', ','.join(f'127.0.0.1:{52001+i}' for i in range(9)),
-            '--device', ','.join(f'RPC{i}' for i in range(9)), '--tensor-split', '6,7,7,7,7,7,7,6,6',
+            '--device', ','.join(f'RPC{i}' for i in range(9)), '--tensor-split', ','.join(map(str,WORKER_LAYERS)),
             # First four blocks stay on the coordinator. The heavier first eight
             # blocks need an unequal split: no worker exceeds 6.9 GB of weights.
-            '--split-mode', 'layer', '-ngl', '60'], log)
+            '--split-mode', 'layer', '-ngl', str(sum(WORKER_LAYERS))], log)
         start = time.monotonic()
         while True:
             if process.poll() is not None:
