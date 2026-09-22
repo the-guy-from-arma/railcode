@@ -136,7 +136,9 @@ def bootstrap():
     try:
         if not os.path.ismount('/data'):raise RuntimeError('Persistent /data volume is required')
         if ROLE=='worker':
-            p=spawn(['ggml-rpc-server','-H','127.0.0.1','-p','50052','-t','2','-c'],DATA/'rpc.log')
+            args=['ggml-rpc-server','-H','127.0.0.1','-p','50052','-t','2']
+            if os.environ.get('RPC_DISK_CACHE','true')=='true':args+=['-c']
+            p=spawn(args,DATA/'rpc.log')
             tunnel('::',50053,('127.0.0.1',50052));time.sleep(2)
             if p.poll() is not None:raise RuntimeError((DATA/'rpc.log').read_text()[-2000:])
         else:

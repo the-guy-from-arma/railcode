@@ -1,0 +1,52 @@
+{
+  "repository": "Arki05/Grok-1-GGUF",
+  "revision": "d4359f592cfb45165813558f2cb33ca042ae9403",
+  "license": "Apache-2.0",
+  "files": [
+    {
+      "path": "IQ1_S/grok-1-IQ1_S-00001-of-00009.gguf",
+      "size": 9220364992,
+      "sha256": "d8d84613c142a1e7475376b3c0f6ad15861a71743220e60a632201ad219a8d3a"
+    },
+    {
+      "path": "IQ1_S/grok-1-IQ1_S-00002-of-00009.gguf",
+      "size": 7458732864,
+      "sha256": "c2e9d5724ef4b90f409f78a95f7544e470266800e6ae3280845522a2c8cc1e39"
+    },
+    {
+      "path": "IQ1_S/grok-1-IQ1_S-00003-of-00009.gguf",
+      "size": 7209040800,
+      "sha256": "0a02a0446ea05a07c3dcedbeeb5b91ce3e705e7ba357a60de00388e45a254dfc"
+    },
+    {
+      "path": "IQ1_S/grok-1-IQ1_S-00004-of-00009.gguf",
+      "size": 6967409536,
+      "sha256": "bca3c3d5274eece1e4c3f82452d0cc15f7bcc2bbfd43346e682910316e2e7b98"
+    },
+    {
+      "path": "IQ1_S/grok-1-IQ1_S-00005-of-00009.gguf",
+      "size": 7244823456,
+      "sha256": "f436d69ad34630e61bae0337998864ec8d9f9b6d265464a0e6dce5d62d2f8268"
+    },
+    {
+      "path": "IQ1_S/grok-1-IQ1_S-00006-of-00009.gguf",
+      "size": 7244823456,
+      "sha256": "4b26099ab92d24dddbd265e4f4ae4b28b0a68608d433abb8926b6cdfd8985e1b"
+    },
+    {
+      "path": "IQ1_S/grok-1-IQ1_S-00007-of-00009.gguf",
+      "size": 7127940000,
+      "sha256": "7839f4c7eda5d9b994fb443198defbd3e40a344013812c482312fcb2a23d4766"
+    },
+    {
+      "path": "IQ1_S/grok-1-IQ1_S-00008-of-00009.gguf",
+      "size": 7048510368,
+      "sha256": "0884ab8766712caedd345b8b731bda9e22aa18745893d5fe3ab2557ed7ba0312"
+    },
+    {
+      "path": "IQ1_S/grok-1-IQ1_S-00009-of-00009.gguf",
+      "size": 5749223520,
+      "sha256": "fa13f9fb8939bd19c974e11208d67502469a5d587432cc3c5a3c4485403ab2d2"
+    }
+  ]
+}

@@ -11,4 +11,5 @@ COPY experiments/distributed-rpc /app
 ENV PYTHONUNBUFFERED=1 LLAMA_CACHE=/data/cache GGML_RPC_NO_RDMA=1
 WORKDIR /app
 EXPOSE 8080
-CMD ["python", "service.py"]
+CMD ["python", "grok_entry.py"]
+
