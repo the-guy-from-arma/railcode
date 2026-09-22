@@ -105,7 +105,9 @@ def bootstrap(index):
             service.bootstrap()
             if service.state['state']=='failed': raise RuntimeError(service.state['error'])
             STATE['rpcReady'] = True
-        else: restore()
+        else:
+            restore()
+            service.spawn(['python','/app/saul_backend.py'], ROOT/'adapter.log')
     except Exception as error:
         STATE.update(state='failed', error=str(error)); print(str(error), flush=True)
 
