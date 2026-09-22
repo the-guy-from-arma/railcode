@@ -2,3 +2,5 @@
 
 /* Keep account roles legible and usable on touch screens. */
 td select.account-role{min-width:150px;min-height:40px;max-width:240px;padding:8px 30px 8px 10px;margin:3px;font-size:13px;color:#edf0f5;background-color:#171e27;color-scheme:dark}
+
+.model-release{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}.model-release label{display:flex;gap:7px;align-items:center}.model-release input[type=checkbox]{width:16px;height:16px}.model-release input[type=text]{width:90px}

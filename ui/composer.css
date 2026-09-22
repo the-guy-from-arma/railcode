@@ -32,3 +32,5 @@
 #model-menu::-webkit-scrollbar-button{display:none;width:0;height:0}
 #model-menu{scrollbar-width:none;-ms-overflow-style:none}
 #model-menu::-webkit-scrollbar{display:none;width:0;height:0}
+
+#model-options button:disabled{opacity:.42;cursor:not-allowed;background:transparent}#model-options button:disabled:hover{background:transparent}

@@ -5,6 +5,7 @@ export async function operationsStore(pool){
  await pool.query(`CREATE TABLE IF NOT EXISTS access_roles(id TEXT PRIMARY KEY,label TEXT NOT NULL,daily_limit INT NOT NULL CHECK(daily_limit BETWEEN 1 AND 100000));
  INSERT INTO access_roles VALUES('member','Member',200),('builder','Builder',200),('researcher','Researcher',200) ON CONFLICT DO NOTHING;
  ALTER TABLE users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'member' REFERENCES access_roles(id);
+ CREATE TABLE IF NOT EXISTS model_presentation(model TEXT PRIMARY KEY,coming_soon BOOLEAN NOT NULL DEFAULT false,version TEXT NOT NULL DEFAULT '1.0');
  CREATE TABLE IF NOT EXISTS model_access(model TEXT PRIMARY KEY,roles JSONB NOT NULL);
  CREATE TABLE IF NOT EXISTS inference_requests(id UUID PRIMARY KEY,user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,conversation_id UUID REFERENCES conversations(id) ON DELETE CASCADE,model TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'running',messages JSONB NOT NULL,response TEXT NOT NULL DEFAULT '',input_tokens BIGINT,output_tokens BIGINT,duration_ms INT,started_at TIMESTAMPTZ NOT NULL DEFAULT now(),finished_at TIMESTAMPTZ);
  ALTER TABLE inference_requests ADD COLUMN IF NOT EXISTS routing JSONB;
@@ -21,6 +22,8 @@ export async function operationsStore(pool){
   async roles(){return rows('SELECT * FROM access_roles ORDER BY id');},
   async saveRole(id,label,limit,actor){return tx(async c=>{await c.query('INSERT INTO access_roles VALUES($1,$2,$3) ON CONFLICT(id) DO UPDATE SET label=$2,daily_limit=$3',[id,label,limit]);await audit(c,actor,'role.update',id);});},
   async assignRole(id,role,actor){return tx(async c=>{const r=await c.query('UPDATE users SET role=$2,auth_version=auth_version+1 WHERE id=$1 RETURNING id',[id,role]);if(!r.rowCount)throw Object.assign(Error('Account not found'),{status:404});await audit(c,actor,'account.role',id+':'+role);});},
+  async modelPresentation(){return new Map((await rows('SELECT * FROM model_presentation')).map(r=>[r.model,{comingSoon:r.coming_soon,version:r.version}]));},
+  async saveModelPresentation(model,comingSoon,version,actor){return tx(async c=>{await c.query('INSERT INTO model_presentation(model,coming_soon,version) VALUES($1,$2,$3) ON CONFLICT(model) DO UPDATE SET coming_soon=$2,version=$3',[model,comingSoon,version]);await audit(c,actor,'model.presentation',model+':'+version+':'+comingSoon);});},
   async modelAccess(){return new Map((await rows('SELECT * FROM model_access')).map(r=>[r.model,r.roles]));},
   async saveModelAccess(model,roles,actor){return tx(async c=>{if(roles===null)await c.query('DELETE FROM model_access WHERE model=$1',[model]);else await c.query('INSERT INTO model_access VALUES($1,$2) ON CONFLICT(model) DO UPDATE SET roles=$2',[model,JSON.stringify(roles)]);await audit(c,actor,'model.roles',model);});},
   async roleLimit(user){return Number((await rows('SELECT r.daily_limit FROM users u JOIN access_roles r ON r.id=u.role WHERE u.id=$1',[user.id]))[0]?.daily_limit||200);},

@@ -26,4 +26,4 @@ ENTRYPOINT ["/usr/bin/tini", "--", "/app/start.sh"]
 
 COPY knowledge/catalog.json ./knowledge/catalog.json
 
-COPY legal-models.mjs ./
+COPY legal-models.mjs model-presentation.mjs ./

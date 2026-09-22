@@ -1,3 +1,4 @@
+import {presentation,comingSoonModels} from './model-presentation.mjs';
 import {modelResearch} from './model-research.mjs';
 import {legalComingSoon} from './legal-models.mjs';
 import {knowledgeClient,addKnowledge} from './knowledge-client.mjs';
@@ -40,10 +41,11 @@ const approved=JSON.parse(process.env.PUBLIC_MODELS||'[]');
 const monitor=railwayMonitor();
 let authActive=0;
 const runs=chatRuns(),cancel=filter=>runs.cancel(filter);
-async function lockedModels(){return new Set([...forcedLocks,...(db?await db.lockedModels():[])]);}
+async function modelSettings(){return db?await db.modelPresentation():new Map();}
+async function lockedModels(){return new Set([...forcedLocks,...(db?await db.lockedModels():[]),...comingSoonModels(approved,await modelSettings())]);}
 const budget=modelBudget();
 const threads=await cpuThreads();const capacity=Number(process.env.MAX_CONCURRENT_CHATS)||Math.max(2,2*(Object.keys(backends).length+1));console.log('Inference CPU threads:',threads,'gateway concurrency:',capacity);
-async function modelCatalog(user){const locks=await lockedModels(),access=db?await db.modelAccess():new Map();return approved.filter(m=>!locks.has(m.name)&&roleCanUse(user,m.name,access)).map(({label})=>({label}));}
+async function modelCatalog(user){const settings=await modelSettings();const locks=await lockedModels(),access=db?await db.modelAccess():new Map();return approved.filter(m=>!locks.has(m.name)&&roleCanUse(user,m.name,access)).map(m=>({label:presentation(m,settings).label}));}
 const inventory=modelInventory({providers:{local:signal=>models.installed(signal),...Object.fromEntries(Object.keys(backends).map(id=>[id,signal=>remote(id,'/api/models',undefined,signal)]))}});
 const knowledge=knowledgeClient();
 const research=modelResearch(process.env.RESEARCH_DIR||'/data/research');
@@ -153,7 +155,7 @@ http.createServer(async(req,res)=>{
   if(['/api/install','/api/catalog','/api/backends','/api/download'].includes(url.pathname)&&!admin)return send(403,{error:'Administrator access required'});
   if(req.method==='GET'&&url.pathname==='/api/backends')return send(200,{backends:['local',...Object.keys(backends)]});
   if(req.method==='GET'&&url.pathname==='/api/models'){
-   const {models:all,unavailable}=await inventory.get();const locks=await lockedModels(),access=db?await db.modelAccess():new Map();const visible=approved.filter(a=>!locks.has(a.name)&&roleCanUse(user,a.name,access)&&all.some(m=>m.name===a.name));return send(200,{comingSoon:legalComingSoon(approved,visible),models:admin?all:visible.map(a=>({name:a.name,label:a.label,tools:!!a.tools,vision:!!a.vision})),...(!admin&&visible.some(a=>a.auto!==false)?{auto:{name:AUTO_MODEL,label:AUTO_LABEL}}:{}),...(admin?{unavailable}:{})});
+   const {models:all,unavailable}=await inventory.get();const settings=await modelSettings(),scheduled=comingSoonModels(approved,settings);const locks=await lockedModels(),access=db?await db.modelAccess():new Map();const visible=approved.filter(a=>!locks.has(a.name)&&roleCanUse(user,a.name,access)&&all.some(m=>m.name===a.name));return send(200,{comingSoon:approved.filter(a=>scheduled.has(a.name)||legalComingSoon(approved,visible).some(m=>m.name===a.name)).map(a=>({name:a.name,...presentation(a,settings),comingSoon:true})),models:admin?all:visible.map(a=>({name:a.name,...presentation(a,settings),tools:!!a.tools,vision:!!a.vision})),...(!admin&&visible.some(a=>a.auto!==false)?{auto:{name:AUTO_MODEL,label:AUTO_LABEL}}:{}),...(admin?{unavailable}:{})});
   }
   if(req.method==='GET'&&url.pathname==='/api/download')return send(200,url.searchParams.get('backend')&&url.searchParams.get('backend')!=='local'?await remote(url.searchParams.get('backend'),'/api/download'):{job:models.status()});
   if(req.method==='GET'&&url.pathname==='/api/catalog'){
