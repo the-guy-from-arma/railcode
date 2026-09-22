@@ -12,7 +12,7 @@ FILENAME = 'SaulLM-54B-Instruct.Q4_K_M.gguf'
 DIGEST = '434d9bdd756afd6a99a5e52e3207424f29485e8fef8010e687bdd4d76963e9d1'
 URL = f'https://huggingface.co/mradermacher/SaulLM-54B-Instruct-GGUF/resolve/{REVISION}/{FILENAME}'
 ROOT = Path('/data/saul54')
-STATE = {'state': 'starting'}
+STATE = {'state': 'starting', 'deploymentId': os.environ.get('RAILWAY_DEPLOYMENT_ID')}
 KEY = os.environ.get('EXPERIMENT_KEY', '')
 
 def partition(index):

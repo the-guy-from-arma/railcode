@@ -32,7 +32,7 @@ def load():
         plan=allocation(json.loads(Path('/data/saul54/tensor-sizes.json').read_text()))
         state['allocation']=plan
         OFFLOAD_UNITS=plan['rpcUnits']
-        args=['llama-server','-m',str(path),'--host','127.0.0.1','--port','8084','-c','8192','-t','2','-tb','2','--parallel','1','--no-warmup','--fit','off','--load-mode','none','--no-repack','-b','128','-ub','32',
+        args=['llama-server','-m',str(path),'--host','127.0.0.1','--port','8084','-c','8192','-t','2','-tb','2','--parallel','1','--no-warmup','--fit','off','--load-mode','none','--no-repack','-b','512','-ub','128',
               '--rpc',','.join(f'127.0.0.1:{53001+i}' for i in range(6)),'--device',','.join(f'RPC{i}' for i in range(6)),
               '--tensor-split',','.join(map(str,OFFLOAD_UNITS)),'--split-mode','layer','-ngl',str(sum(OFFLOAD_UNITS))]
         process=service.spawn(args,Path('/data/saul-backend.log'))
@@ -54,6 +54,13 @@ def begin_load():
     if state['status']=='ready' and process and process.poll() is None:return False
     if not loading.acquire(False):return False
     state.clear();state.update(status='loading');threading.Thread(target=load,daemon=True).start();return True
+
+def completion_body(prompt, limit, streaming):
+    # The template already contains BOS. Sending token IDs prevents native
+    # completion from inserting another one while preserving special tokens.
+    tokens=service.request('http://127.0.0.1:8084/tokenize',{'content':prompt,'add_special':False,'parse_special':True},timeout=30)['tokens']
+    if len(tokens)>7900: raise ValueError('Conversation exceeds this preview’s context limit')
+    return {'prompt':tokens,'n_predict':limit,'temperature':0.3,'stream':streaming,'stop':['</s>','[INST]']}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -104,9 +111,7 @@ class Handler(BaseHTTPRequestHandler):
             watchdog=threading.Timer(300,expire);watchdog.daemon=True;watchdog.start()
             if state['status']!='ready' or not process or process.poll() is not None:
                 begin_load();return self.answer(503,{'error':'Lahar is warming up. Please retry when its status is ready.'})
-            tokens=service.request('http://127.0.0.1:8084/tokenize',{'content':prompt},timeout=30)['tokens']
-            if len(tokens)>7900:raise ValueError('Conversation exceeds this preview’s context limit')
-            request=urllib.request.Request('http://127.0.0.1:8084/completion',data=json.dumps({'prompt':prompt,'n_predict':limit,'temperature':0.3,'stream':streaming,'stop':['</s>','[INST]']}).encode(),headers={'Content-Type':'application/json'})
+            request=urllib.request.Request('http://127.0.0.1:8084/completion',data=json.dumps(completion_body(prompt,limit,streaming)).encode(),headers={'Content-Type':'application/json'})
             with urllib.request.urlopen(request,timeout=600) as response:
                 if not streaming:
                     result=json.load(response);return self.answer(200,{'model':MODEL,'message':{'role':'assistant','content':result.get('content','')},'done':True,'eval_count':result.get('tokens_predicted',0),'prompt_eval_count':result.get('tokens_evaluated',0)})
@@ -116,7 +121,7 @@ class Handler(BaseHTTPRequestHandler):
                     if raw.strip()==b'data: [DONE]':break
                     item=json.loads(raw[6:]);done=bool(item.get('stop'))
                     event={'model':MODEL,'message':{'role':'assistant','content':item.get('content','')},'done':done}
-                    if done:event.update(eval_count=item.get('tokens_predicted',0),prompt_eval_count=item.get('tokens_evaluated',0))
+                    if done:event.update(eval_count=item.get('tokens_predicted',0),prompt_eval_count=item.get('tokens_evaluated',0),done_reason='length' if item.get('stopped_limit') or item.get('stop_type')=='limit' or item.get('tokens_predicted',0)>=limit else 'stop')
                     self.wfile.write(json.dumps(event).encode()+b'\n');self.wfile.flush()
         except (BrokenPipeError,ConnectionResetError):pass
         except Exception as error:
