@@ -1,6 +1,7 @@
 /* Agent tasks share the chat shell, but their lifecycle belongs to the server. */
 (()=>{
  const byId=id=>document.getElementById(id);
+ const allowed=()=>user?.canUseAgents===true;
  let active=false,selected=null,snapshot=null,loading=false,submitting=false,epoch=0,owner,lastRender='';
  const running=t=>t&&['queued','running'].includes(t.state);
  const pane=byId('agent-pane'),list=byId('agent-history'),model=byId('agent-model'),form=byId('agent-form');
@@ -14,7 +15,7 @@
  }
  function historyList(){
   list.replaceChildren();for(const task of snapshot?.tasks||[]){const b=text('button',task.prompt.slice(0,75)+(running(task)?' · '+task.state:''));b.type='button';b.classList.toggle('active',active&&task.id===selected);b.onclick=()=>open(task.id);list.append(b);}
-  byId('agent-history-group').hidden=!user||!snapshot?.tasks.length;
+  byId('agent-history-group').hidden=!allowed()||!snapshot?.tasks.length;
  }
  function draw(){
   historyList();controls();if(!active)return;
@@ -33,7 +34,7 @@
   notice(running(task)?'Saved to your account. You can leave this page while the task runs.':'Task saved to your account.');
  }
  async function refresh(){
-  if(!user||loading)return;loading=true;const token=epoch,account=user.id;
+  if(!allowed()||loading)return;loading=true;const token=epoch,account=user.id;
   try{
    const next=await api('/api/agents');if(token!==epoch||user?.id!==account)return;
    // A selected older task remains addressable even outside the recent list.
@@ -48,12 +49,12 @@
  }
  function leave(){active=false;pane.hidden=true;document.body.classList.remove('agent-mode');byId('agent-open').setAttribute('aria-pressed','false');if(location.pathname==='/agents')history.replaceState(null,'','/');historyList();}
  async function open(id=null){
-  if(!user){showAuth();return;}if(window.thunderVoiceSubmitting||byId('voice-dialog').open)return status('End your voice conversation before opening Agent Mode.');
+  if(!allowed())return;if(window.thunderVoiceSubmitting||byId('voice-dialog').open)return status('End your voice conversation before opening Agent Mode.');
   active=true;selected=id;lastRender='';pane.hidden=false;document.body.classList.add('agent-mode');byId('agent-open').setAttribute('aria-pressed','true');history.replaceState(null,'','/agents');notice('Loading your tasks…');draw();byId('drawer-close').click();await refresh();
  }
  window.ThunderAgents={leave,open,refresh,sync(){
   window.ThunderConnections?.sync();
-  if(owner===user?.id)return;const requested=location.pathname==='/agents';owner=user?.id;epoch++;snapshot=null;selected=null;lastRender='';byId('agent-prompt').value='';presets.replaceChildren();byId('agent-connections').replaceChildren();delete byId('agent-connections').dataset.signature;model.replaceChildren();leave();if(user){void refresh();if(requested)void open();}
+  byId('agent-open').hidden=!allowed();const accessKey=(user?.id||'')+':'+allowed();if(owner===accessKey)return;const requested=location.pathname==='/agents';owner=accessKey;epoch++;snapshot=null;selected=null;lastRender='';byId('agent-prompt').value='';presets.replaceChildren();byId('agent-connections').replaceChildren();delete byId('agent-connections').dataset.signature;model.replaceChildren();leave();if(allowed()){void refresh();if(requested)void open();}
  }};
  byId('agent-navigation').onclick=()=>byId('drawer-toggle').click();
  byId('agent-open').onclick=()=>open();byId('agent-new').onclick=()=>open();byId('agent-back').onclick=()=>{leave();render();};

@@ -1,11 +1,11 @@
 import {setTimeout as delay} from 'node:timers/promises';
 import {runAgent} from './agent-runtime.mjs';
-import {roleCanUse} from './admin-api.mjs';
+import {roleCanUse,canUseAgents} from './admin-api.mjs';
 import {connectionError} from './connection-network.mjs';
 export function agentService({db,approved,lockedModels,infer,modelCatalog=async()=>[],personal}){
  const allowed=new Set((process.env.AGENT_MODELS||'').split(',').map(x=>x.trim()).filter(Boolean));
  let busy=false;const controllers=new Map();
- async function eligible(user,model){return !!user&&allowed.has(model)&&approved.some(m=>m.name===model)&&!(await lockedModels()).has(model)&&roleCanUse(user,model,await db.modelAccess());}
+ async function eligible(user,model){return canUseAgents(user)&&allowed.has(model)&&approved.some(m=>m.name===model)&&!(await lockedModels()).has(model)&&roleCanUse(user,model,await db.modelAccess());}
  async function permitted(user,ids,revisions){if(!user||!Array.isArray(ids)||!ids.length||ids.length>3||new Set(ids).size!==ids.length)return false;const rows=await db.connectionsList(user);return ids.every(id=>rows.some(c=>c.id===id&&c.enabled&&c.grants.length&&(!revisions||revisions[id]===c.revision)));}
  async function tick(){
   if(!db||busy)return;busy=true;let task,controller;const clients=[];
@@ -24,7 +24,7 @@ export function agentService({db,approved,lockedModels,infer,modelCatalog=async(
  }
  const timer=db?setInterval(()=>void tick(),1500):null;timer?.unref();
  const route=async({req,url,user,send,json})=>{
-  if(!user)return send(403,{error:'Sign in to use agent tasks.'});if(!db)return send(503,{error:'Task database unavailable'});
+  if(!user)return send(403,{error:'Sign in to use agent tasks.'});if(!canUseAgents(user))return send(403,{error:'Agent Mode is available to developer accounts only.'});if(!db)return send(503,{error:'Task database unavailable'});
   try{
    const path=url.pathname;
    if(req.method==='GET'&&path==='/api/agents'){const models=[];for(const m of approved)if(await eligible(user,m.name))models.push({name:m.name,label:m.label});return send(200,{models,connections:(await db.connectionsList(user)).filter(c=>c.enabled&&c.grants.length).map(c=>({id:c.id,label:c.label,tools:c.grants})),agents:await db.agentsList(user),approvals:await db.approvalsList(user),tasks:await db.agentList(user)});}
