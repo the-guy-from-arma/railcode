@@ -25,7 +25,7 @@ import {readFile} from 'node:fs/promises';
 import {timingSafeEqual,createHash,randomUUID} from 'node:crypto';
 import {modelManager,validModel} from './models.mjs';
 import {accounts,digest} from './accounts.mjs';
-import {cpuThreads,streamResponse} from './inference.mjs';
+import {cpuThreads,streamResponse,normalizeModelMessages} from './inference.mjs';
 import {adminRoute,adminLogin,publicUser,validEmail,forcedLocks,roleCanUse} from './admin-api.mjs';
 const key=process.env.ACCESS_KEY;
 if(!key||key.length<24)throw Error('ACCESS_KEY must be at least 24 characters');
@@ -50,6 +50,7 @@ const inventory=modelInventory({providers:{local:signal=>models.installed(signal
 const knowledge=knowledgeClient();
 const research=modelResearch(process.env.RESEARCH_DIR||'/data/research');
 const auto=autoChat({knowledge,db,approved,inventory,lockedModels,runs,capacity,fetchResponse:async(model,messages,signal)=>{
+ messages=normalizeModelMessages(messages);
  const [backend,id]=model.name.includes('::')?model.name.split('::'):['local',model.name];
  if(backend!=='local'&&!Object.hasOwn(backends,backend))throw Error('Unknown provider');
  return fetch((backend==='local'?upstream:backends[backend])+'/api/chat',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',...(backend==='local'?{}:{Authorization:'Bearer '+(backendKeys[backend]||key)})},body:JSON.stringify({model:id,messages,stream:true,think:false,keep_alive:'30m',options:{...budget,num_thread:threads,num_ctx:model.contextLimit,num_predict:model.outputLimit}}),signal});
@@ -59,7 +60,7 @@ const personal=connectionsAPI({db,encryptionKey:process.env.CONNECTIONS_ENCRYPTI
 async function inferAgent(model,{messages,tools,signal},owner,scope='agent:'+owner.id){
  if(runs.size>=capacity)throw Object.assign(Error('Inference capacity reached'),{status:429});
  if(runs.has(scope))throw Object.assign(Error('An inference is already running'),{status:409});
- const run=runs.start(owner.id,model,scope),meter=usageMeter(),started=Date.now();let requestId;messages=addKnowledge(messages,await knowledge.context(messages));signal=AbortSignal.any([signal,run.controller.signal]);try{
+ const run=runs.start(owner.id,model,scope),meter=usageMeter(),started=Date.now();let requestId;messages=normalizeModelMessages(addKnowledge(messages,await knowledge.context(messages)));signal=AbortSignal.any([signal,run.controller.signal]);try{
   if(!await db.consumeChat(owner,await db.roleLimit(owner)))throw Object.assign(Error('Daily request limit reached'),{status:429});
   requestId=await db.beginRequest(owner,{model,messages});
   let result;
@@ -187,6 +188,7 @@ http.createServer(async(req,res)=>{
   else if(!input.messages[0]?.content?.startsWith(IDENTITY_MARKER))input.messages=identityMessages(input.messages,{label:approved.find(m=>m.name===input.model)?.label,catalog:await modelCatalog(user)});
   input.messages=addKnowledge(input.messages,await knowledge.context(input.messages));
   if(user)input.messages=personalize(input.messages,await db.profile(user));
+  input.messages=normalizeModelMessages(input.messages);
   if(!admin&&!approved.some(a=>a.name===input.model))return send(403,{error:'This model is not available for public use'});
   if(!admin&&!roleCanUse(user,input.model,await db.modelAccess()))return send(403,{error:'This model is not available for your account role.'});
   if(!admin&&(await lockedModels()).has(input.model))return send(403,{error:'This model is temporarily locked. Please choose another model.'});
