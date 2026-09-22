@@ -52,7 +52,8 @@ class Workspace {
       if (stat.nlink > 1) throw Error('Refusing to read a hard-linked file');
       const data = await handle.readFile();
       if (data.includes(0)) throw Error('Binary files are not editable');
-      return {path:name,content:data.toString('utf8'),hash:hash(data)};
+      const content=data.toString('utf8');if(!Buffer.from(content).equals(data))throw Error('Only valid UTF-8 text files can be edited');
+      return {path:name,content,hash:hash(data)};
     } finally { await handle.close(); }
   }
   async save(name, content, expected) {
@@ -121,7 +122,7 @@ function gitExecutable() {
 async function git(root,args) {
   const env={...process.env,GIT_OPTIONAL_LOCKS:'0',GIT_TERMINAL_PROMPT:'0'};
   for(const key of Object.keys(env)) if(/^GIT_(DIR|WORK_TREE|INDEX_FILE|CONFIG|EXEC_PATH)/.test(key))delete env[key];
-  const {stdout}=await exec(gitExecutable(),['--no-pager','-c','safe.directory='+root,'-c','core.fsmonitor=false','-c','core.hooksPath=','-c','diff.external=','-C',root,...args],{env,timeout:15000,maxBuffer:2*MAX_FILE,windowsHide:true});
+  const {stdout}=await exec(gitExecutable(),['--literal-pathspecs','--no-pager','-c','safe.directory='+root,'-c','core.fsmonitor=false','-c','core.hooksPath=','-c','diff.external=','-C',root,...args],{env,timeout:15000,maxBuffer:2*MAX_FILE,windowsHide:true});
   return stdout;
 }
 async function gitStatus(root) {
@@ -129,7 +130,7 @@ async function gitStatus(root) {
     const inside=(await git(root,['rev-parse','--show-toplevel'])).trim();
     if(path.resolve(inside).toLowerCase()!==path.resolve(root).toLowerCase())return {repository:false,error:'Open the repository root for Git features'};
     const branch=(await git(root,['symbolic-ref','--short','-q','HEAD']).catch(()=> 'detached HEAD')).trim();
-    const parts=(await git(root,['status','--porcelain=v1','-z','--untracked-files=normal'])).split('\0'), files=[];
+    const parts=(await git(root,['status','--porcelain=v1','-z','--untracked-files=all'])).split('\0'), files=[];
     for(let i=0;i<parts.length;i++){const p=parts[i];if(!p)continue;const status=p.slice(0,2),name=p.slice(3);if(/[RC]/.test(status))i++;try{relativeName(name);files.push({status,path:name});}catch{}}
     return {repository:true,branch,files};
   } catch(e) { return {repository:false,error:e.code==='ENOENT'?'Install Git for Windows to enable Git features':/not a git repository/i.test(e.stderr||'')?'Not a Git repository':'Git could not inspect this project: '+String(e.stderr||e.message).trim().slice(0,400)}; }

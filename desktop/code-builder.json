@@ -2,13 +2,45 @@
   "appId": "online.thunderlink.code",
   "productName": "ThunderLink Code",
   "executableName": "ThunderLink-Code",
-  "directories": {"app": "desktop/code", "output": "release/code"},
-  "files": ["**/*", "!test/**/*", "!*.log", "!node_modules/monaco-editor/esm/**/*", "!node_modules/monaco-editor/dev/**/*", "!node_modules/node-pty/prebuilds/darwin-*/**/*", "!node_modules/node-pty/prebuilds/win32-arm64/**/*"],
+  "directories": {
+    "app": "desktop/code",
+    "output": "release/code"
+  },
+  "files": [
+    "**/*",
+    "!test/**/*",
+    "!*.log",
+    "!node_modules/monaco-editor/esm/**/*",
+    "!node_modules/monaco-editor/dev/**/*",
+    "!node_modules/node-pty/prebuilds/darwin-*/**/*",
+    "!node_modules/node-pty/prebuilds/win32-arm64/**/*"
+  ],
   "asar": true,
   "compression": "normal",
-  "asarUnpack": ["node_modules/node-pty/**/*"],
+  "asarUnpack": [
+    "node_modules/node-pty/**/*"
+  ],
   "npmRebuild": false,
   "electronVersion": "44.4.3",
-  "win": {"target": ["portable"], "icon": "ui/icon-512.png", "signAndEditExecutable": false},
-  "portable": {"artifactName": "ThunderLink-Code.exe"}
+  "win": {
+    "target": [
+      "nsis",
+      "portable"
+    ],
+    "icon": "desktop/tb-code.png",
+    "signAndEditExecutable": true
+  },
+  "portable": {
+    "artifactName": "ThunderLink-Code.exe"
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "deleteAppDataOnUninstall": false,
+    "createDesktopShortcut": "always",
+    "createStartMenuShortcut": true,
+    "artifactName": "ThunderLink-Code-Setup-${version}.exe",
+    "include": "desktop/code-installer.nsh"
+  }
 }
