@@ -12,7 +12,8 @@ class ManifestTests(unittest.TestCase):
         result=stage.memory_plan(measured)
         self.assertEqual(len(result['workerWeightBytes']),9)
         self.assertLessEqual(max(result['workerWeightBytes']),7000000000)
-        self.assertEqual(sum(result['workerWeightBytes'])+result['cpuLayerBytes'],sum(measured))
+        self.assertEqual(sum(result['workerWeightBytes'])+result['cpuLayerBytes'],sum(measured)+553648128+24576)
+        self.assertEqual(result['cpuWeightBytes'],6545276928)
         with self.assertRaises(ValueError):stage.memory_plan([1500000000]*64)
     def test_complete_pinned_model(self):
         self.assertEqual(len(stage.validate_manifest(stage.MANIFEST)), 9)

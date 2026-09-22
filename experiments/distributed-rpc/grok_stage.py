@@ -11,8 +11,10 @@ import service as control
 
 MANIFEST = json.loads(Path(__file__).with_name('grok-manifest.json').read_text())
 ROOT = Path('/tmp/thunderlink-grok')
-CPU_LAYERS = 4
-WORKER_LAYERS = (6,7,7,7,7,7,7,6,6)
+OFFLOAD_UNITS = (6,7,7,7,7,7,7,6,6)
+# The current runtime counts the output projection as one offload unit.
+CPU_LAYERS = 65 - sum(OFFLOAD_UNITS)
+WORKER_LAYERS = (*OFFLOAD_UNITS[:-1],OFFLOAD_UNITS[-1]-1)
 
 
 def memory_plan(layer_bytes):
@@ -21,9 +23,10 @@ def memory_plan(layer_bytes):
     cursor=CPU_LAYERS;workers=[]
     for count in WORKER_LAYERS:
         workers.append(sum(layer_bytes[cursor:cursor+count]));cursor+=count
+    workers[-1]+=553648128+24576  # tied output embedding plus final norm
     if any(size>7000000000 for size in workers):
         raise ValueError('Worker weights leave insufficient inference memory')
-    return {'cpuLayerBytes':sum(layer_bytes[:CPU_LAYERS]),'workerWeightBytes':workers}
+    return {'cpuLayerBytes':sum(layer_bytes[:CPU_LAYERS]),'cpuWeightBytes':sum(layer_bytes[:CPU_LAYERS])+553648128,'workerWeightBytes':workers}
 
 
 def validate_manifest(manifest):
@@ -121,12 +124,16 @@ def stage():
 def infer():
     """One bounded completion, no public chat access, release all loaded weights afterward."""
     process = None
+    lease = None
     try:
+        import fcntl
+        lease=Path('/data/grok-model.lock').open('a')
+        fcntl.flock(lease,fcntl.LOCK_EX|fcntl.LOCK_NB)
         workers = [f'grok-worker-{i}.railway.internal' for i in range(1, 10)]
         before = [control.request(f'http://{host}:8080/metrics', key=control.KEY, timeout=15) for host in workers]
         control.state.update(state='loading')
         for i, host in enumerate(workers):
-            control.tunnel('127.0.0.1', 52001 + i, (host, 50053))
+            control.tunnel('127.0.0.1', 52001 + i, (host, int(os.environ.get('RPC_BRIDGE_PORT','50053'))))
         log = Path('/data/grok-inference.log')
         compatible=json.loads(Path('/data/grok-compatible-manifest.json').read_text())
         if compatible.get('state')!='complete' or not compatible.get('tensorBytesPreserved'):
@@ -134,12 +141,12 @@ def infer():
         model_path=Path('/tmp/thunderlink-grok-compatible')/compatible['files'][0]['path']
         process = control.spawn(['llama-server', '-m', str(model_path),
             '--host', '127.0.0.1', '--port', '8081', '-c', '512', '-t', '2', '-tb', '2',
-            '--parallel', '1', '--no-warmup', '--load-mode', 'none', '--no-repack', '-b', '32', '-ub', '16',
+            '--parallel', '1', '--no-warmup', '--fit', 'off', '--load-mode', 'none', '--no-repack', '-b', '32', '-ub', '16', '-lv', '4',
             '--rpc', ','.join(f'127.0.0.1:{52001+i}' for i in range(9)),
-            '--device', ','.join(f'RPC{i}' for i in range(9)), '--tensor-split', ','.join(map(str,WORKER_LAYERS)),
-            # First four blocks stay on the coordinator. The heavier first eight
+            '--device', ','.join(f'RPC{i}' for i in range(9)), '--tensor-split', ','.join(map(str,OFFLOAD_UNITS)),
+            # First five blocks stay on the coordinator. The heavier first eight
             # blocks need an unequal split: no worker exceeds 6.9 GB of weights.
-            '--split-mode', 'layer', '-ngl', str(sum(WORKER_LAYERS))], log)
+            '--split-mode', 'layer', '-ngl', str(sum(OFFLOAD_UNITS))], log)
         start = time.monotonic()
         while True:
             if process.poll() is not None:
@@ -161,6 +168,8 @@ def infer():
     finally:
         if process is not None:
             control.terminate(process)
+        if lease is not None:
+            lease.close()
         Path('/data/grok-inference-result.json').write_text(json.dumps(control.state, indent=2))
 
 

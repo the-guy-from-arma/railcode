@@ -36,8 +36,10 @@ def relay(source,target):
         with source,socket.create_connection(target,timeout=15) as dest:
             source.settimeout(None);dest.settimeout(None)
             while True:
-                ready,_,_=select.select([source,dest],[],[],120)
-                if not ready:return
+                # A large model may leave later devices idle while earlier
+                # devices load. The bounded coordinator owns task timeouts.
+                ready,_,_=select.select([source,dest],[],[],30)
+                if not ready:continue
                 for sock in ready:
                     block=sock.recv(256*1024)
                     if not block:return
