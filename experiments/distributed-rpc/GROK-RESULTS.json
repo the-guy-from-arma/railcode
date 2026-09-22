@@ -1,0 +1,77 @@
+{
+  "state": "complete",
+  "loadSeconds": 390.14204018493183,
+  "prompt": "The capital of France is",
+  "response": " Paris.\n\n## What is Paris famous for?\n\nParis is famous for its",
+  "tokens": 16,
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 6,
+    "prompt_ms": 16150.836,
+    "prompt_per_token_ms": 2691.806,
+    "prompt_per_second": 0.3714977973895593,
+    "predicted_n": 16,
+    "predicted_ms": 46177.645,
+    "predicted_per_token_ms": 3078.5096666666664,
+    "predicted_per_second": 0.3248325028268549
+  },
+  "workers": [
+    {
+      "worker": 1,
+      "rssGB": 6.581,
+      "cpuSeconds": 18.9
+    },
+    {
+      "worker": 2,
+      "rssGB": 6.924,
+      "cpuSeconds": 20.11
+    },
+    {
+      "worker": 3,
+      "rssGB": 6.924,
+      "cpuSeconds": 24.41
+    },
+    {
+      "worker": 4,
+      "rssGB": 6.924,
+      "cpuSeconds": 17.48
+    },
+    {
+      "worker": 5,
+      "rssGB": 6.924,
+      "cpuSeconds": 29.25
+    },
+    {
+      "worker": 6,
+      "rssGB": 6.924,
+      "cpuSeconds": 33.03
+    },
+    {
+      "worker": 7,
+      "rssGB": 6.924,
+      "cpuSeconds": 28.8
+    },
+    {
+      "worker": 8,
+      "rssGB": 5.94,
+      "cpuSeconds": 11.36
+    },
+    {
+      "worker": 9,
+      "rssGB": 5.508,
+      "cpuSeconds": 10.14
+    }
+  ],
+  "archive": {
+    "state": "complete",
+    "verifiedFiles": 9,
+    "verifiedBytes": 65270868992,
+    "volumes": 15
+  },
+  "conversion": {
+    "state": "complete",
+    "tensorBytesPreserved": true,
+    "verifiedTensors": 770,
+    "tensorBytes": 65267589120
+  }
+}
