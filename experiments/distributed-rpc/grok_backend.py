@@ -32,7 +32,7 @@ def load():
         if not tunnels:
             for i in range(9):service.tunnel('127.0.0.1',53001+i,(f'grok-worker-{i+1}.railway.internal',int(os.environ.get('RPC_BRIDGE_PORT','50053'))))
             tunnels=True
-        args=['llama-server','-m',str(path),'--host','127.0.0.1','--port','8084','-c','8192','-t','2','-tb','2','--parallel','1','--no-warmup','--fit','off','--load-mode','none','--no-repack','-b','32','-ub','16',
+        args=['llama-server','-m',str(path),'--host','127.0.0.1','--port','8084','-c','8192','-t',str(service.cpu_threads()),'-tb',str(service.cpu_threads()),'--parallel','1','--no-warmup','--fit','off','--load-mode','none','--no-repack','-b','32','-ub','16',
               '--rpc',','.join(f'127.0.0.1:{53001+i}' for i in range(9)),'--device',','.join(f'RPC{i}' for i in range(9)),
               '--tensor-split',','.join(map(str,OFFLOAD_UNITS)),'--split-mode','layer','-ngl',str(sum(OFFLOAD_UNITS))]
         process=service.spawn(args,Path('/data/grok-backend.log'))
