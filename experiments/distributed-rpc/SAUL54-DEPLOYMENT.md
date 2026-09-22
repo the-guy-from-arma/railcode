@@ -18,7 +18,7 @@ weight ceiling. KV cache/runtime headroom must be verified empirically.
 
 The authenticated adapter exposes Ollama-compatible discovery and chat. It uses
 Mixtral instruction formatting, combines all system context, preserves history,
-limits context to 8,192 tokens, limits output to 128 tokens during this trial,
+limits context to 8,192 tokens, limits output to 512 tokens during this trial,
 allows one generation, and terminates inference after a 300-second wall limit.
 Idle inference unloads after ten minutes. RPC ports stay private.
 

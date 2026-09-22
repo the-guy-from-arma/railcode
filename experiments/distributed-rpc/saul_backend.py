@@ -92,9 +92,9 @@ class Handler(BaseHTTPRequestHandler):
             prompt=prompt_from(body.get('messages'))
             options=body.get('options',{})
             if not isinstance(options,dict):raise ValueError('Invalid options')
-            limit=options.get('num_predict',64)
+            limit=options.get('num_predict',256)
             if type(limit) is not int or limit<1:raise ValueError('num_predict must be a positive integer')
-            limit=min(limit,128)
+            limit=min(limit,512)
             if state['status']!='ready' or not process or process.poll() is not None:
                 begin_load();return self.answer(503,{'error':'Lahar is warming up. Please retry when its status is ready.'})
             if not chat.acquire(False):return self.answer(429,{'error':'Lahar is handling another request'})
