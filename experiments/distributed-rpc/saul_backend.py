@@ -32,7 +32,7 @@ def load():
         plan=allocation(json.loads(Path('/data/saul54/tensor-sizes.json').read_text()))
         state['allocation']=plan
         OFFLOAD_UNITS=plan['rpcUnits']
-        args=['llama-server','-m',str(path),'--host','127.0.0.1','--port','8084','-c','8192','-t','2','-tb','2','--parallel','1','--no-warmup','--fit','off','--load-mode','none','--no-repack','-b','512','-ub','128',
+        args=['llama-server','-m',str(path),'--host','127.0.0.1','--port','8084','-c','8192','-t',str(service.cpu_threads()),'-tb',str(service.cpu_threads()),'--parallel','1','--no-warmup','--fit','off','--load-mode','none','--no-repack','-b','512','-ub','128',
               '--rpc',','.join(f'127.0.0.1:{53001+i}' for i in range(6)),'--device',','.join(f'RPC{i}' for i in range(6)),
               '--tensor-split',','.join(map(str,OFFLOAD_UNITS)),'--split-mode','layer','-ngl',str(sum(OFFLOAD_UNITS))]
         process=service.spawn(args,Path('/data/saul-backend.log'))
