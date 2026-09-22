@@ -12,5 +12,12 @@ test('admin authorization, protected owners, validation, and model locks',async(
  const models=(await invoke('models',{method:'GET'})).value.models;assert.equal(models[0].locked,true);assert.equal(models[1].environmentLocked,true);
  assert.equal((await invoke('accounts/'+regular.id+'/email',{body:{email:'thunderlink@local'}})).status,400);
  const reset=await invoke('accounts/'+owner.id+'/reset');assert.equal(reset.status,200);assert.match(reset.value.resetUrl,/^https:\/\/ai.thunderlink.online\/#reset=[a-f0-9]{64}$/);
+ // Download eligibility and role labels must never grant owner administration.
+ for(const role of ['dev','developer','admin','administrator']){
+  const account={...regular,role,isAdmin:true};
+  assert.equal(publicUser(account).isAdmin,false);
+  for(const route of ['accounts','roles','overview','logs','conversations'])assert.equal((await invoke(route,{user:account,method:'GET'})).status,403);
+  assert.equal((await invoke('models',{user:account,body:{model:'normal',locked:false}})).status,403);
+ }
  assert.equal(publicUser({...owner,password_hash:'secret',auth_version:12}).password_hash,undefined);assert.equal(publicUser(owner).isAdmin,true);assert.equal(publicUser(regular).isAdmin,false);
 });
