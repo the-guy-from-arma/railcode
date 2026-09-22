@@ -1,3 +1,4 @@
+import {addKnowledge} from './knowledge-client.mjs';
 import {once} from 'node:events';
 import {AUTO_MODEL,classifyRequest,rankModels,boundedHistory} from './auto-router.mjs';
 import {executeAuto} from './provider-stream.mjs';
@@ -7,7 +8,7 @@ import {roleCanUse} from './admin-api.mjs';
 import {attachContext} from './file-extract.mjs';
 import {memoryContext,addMemories} from './memory.mjs';
 
-export function autoChat({db,approved,inventory,lockedModels,runs,capacity,fetchResponse}) {
+export function autoChat({db,approved,inventory,lockedModels,runs,capacity,fetchResponse,knowledge}) {
   return async ({input,user,session,res,send,attachments=null}) => {
     if(!user||!db)return send(403,{error:'Sign in to use ThunderLink Auto.'});
     if(!Array.isArray(input.messages)||!input.messages.length||input.messages.length>500||input.messages.some(m=>!m||!['user','assistant'].includes(m.role)||typeof m.content!=='string'||m.images?.length)||input.messages.at(-1).role!=='user')return send(400,{error:'Send text messages and attach images through the file upload control.'});
@@ -23,16 +24,18 @@ export function autoChat({db,approved,inventory,lockedModels,runs,capacity,fetch
       const candidates=rankModels(approved,{category,installed:new Set(snapshot.models.map(m=>m.name)),locks,permitted:name=>roleCanUse(currentUser,name,access)});
       if(!candidates.length)return send(503,{error:'No permitted model is available for Auto right now. Please try again shortly.'});
       const profile=await db.profile(currentUser);
+      const references=knowledge?await knowledge.context(input.messages):[];
       const prepare=async model=>{
         const memories=await memoryContext(db,currentUser,input.messages);
         const base=addMemories(personalize(identityMessages([],{label:model.label,inputMode:input.inputMode==='voice'?'voice':'text',catalog:candidates}),profile),memories);
         // Bounded character budget is a conservative heuristic, not exact tokenization.
         const budget=Math.max(1000,Math.min(16000,(model.contextLimit-model.outputLimit)*3)-JSON.stringify(base).length);
+        const referenceSize=references.length?5500:0;
         const attachmentSize=attachments?JSON.stringify(attachments.excerpts).length+500:0;
-        const history=attachContext(boundedHistory(input.messages,Math.max(1000,budget-attachmentSize)),attachments);
+        const history=attachContext(boundedHistory(input.messages,Math.max(1000,budget-attachmentSize-referenceSize)),attachments);
         if(history.length<input.messages.length)base[0].content+=' Earlier conversation turns were omitted to fit this model. Ask for missing context if needed.';
-        if(category==='research')base[0].content+=' This chat has no live search or retrieval tools. Do not claim to have researched current sources; explain that limitation when relevant.';
-        return [...base,...history];
+        if(category==='research'&&!references.length)base[0].content+=' This chat has no live search or retrieval tools. Do not claim to have researched current sources; explain that limitation when relevant.';
+        return addKnowledge([...base,...history],references);
       };
       await prepare(candidates[0]); // Reject an oversized latest message before consuming quota.
       if(!await db.consumeChat(currentUser,await db.roleLimit(currentUser)))return send(429,{error:'Your fair-use request allowance is used up. Check Usage for the reset time.'});

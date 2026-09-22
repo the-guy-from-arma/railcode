@@ -10,6 +10,7 @@ RUN npm ci --omit=dev --ignore-scripts
 COPY auto-router.mjs model-inventory.mjs provider-stream.mjs auto-chat.mjs profile.mjs identity.mjs agent-runtime.mjs agent-store.mjs agent-service.mjs mcp-client.mjs guest.mjs chat-runs.mjs server.mjs models.mjs accounts.mjs inference.mjs admin-store.mjs admin-api.mjs operations-store.mjs railway-monitor.mjs usage-meter.mjs voice-gateway.mjs model-budget.mjs ./
 COPY files.mjs file-store.mjs file-extract.mjs ./
 COPY memory.mjs memory-store.mjs ./
+COPY model-research.mjs knowledge-client.mjs ./
 COPY code-gateway.mjs code-protocol.mjs code-releases.mjs ./
 COPY connection-network.mjs connection-store.mjs connections-api.mjs personal-mcp.mjs connection-validation.mjs ./
 COPY deploy/extract-file.py /app/deploy/extract-file.py
@@ -22,3 +23,5 @@ RUN chmod +x /app/start.sh
 ENV OLLAMA_HOST=127.0.0.1:11434 OLLAMA_MODELS=/data/models MODEL=qwen3:4b OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 HF_HOME=/data/huggingface PATH=/opt/huggingface/bin:$PATH
 EXPOSE 8080
 ENTRYPOINT ["/usr/bin/tini", "--", "/app/start.sh"]
+
+COPY knowledge/catalog.json ./knowledge/catalog.json

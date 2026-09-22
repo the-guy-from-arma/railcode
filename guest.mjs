@@ -1,3 +1,4 @@
+import {addKnowledge} from './knowledge-client.mjs';
 import {identityMessages} from './identity.mjs';
 import {createHmac,randomBytes,timingSafeEqual} from 'node:crypto';
 import {streamResponse} from './inference.mjs';
@@ -6,7 +7,7 @@ export function guestCookies(key){
  const sign=id=>createHmac('sha256',key).update('guest:'+id).digest('hex');
  return {create(){const id=randomBytes(24).toString('hex');return id+'.'+sign(id);},read(cookie=''){const value=cookie.split(';').map(s=>s.trim()).find(s=>s.startsWith('thunder_guest='))?.slice(14)||'';if(!/^[a-f0-9]{48}\.[a-f0-9]{64}$/.test(value))return null;const [id,sig]=value.split('.');return timingSafeEqual(Buffer.from(sig),Buffer.from(sign(id)))?id:null;}};
 }
-export function guestGateway({db,key,approved,backends,backendKeys,runs,capacity,lockedModels,hash,fetcher=fetch}){
+export function guestGateway({db,key,approved,backends,backendKeys,runs,capacity,lockedModels,hash,fetcher=fetch,knowledge}){
  const cookies=guestCookies(key),modelName=process.env.GUEST_MODEL||'huggingface::hf-bartowski-Qwen_Qwen3-0.6B-GGUF:Q4_K_M';
  return async({req,res,url,send,json})=>{
   if(!db)return send(503,{error:'Guest chat is temporarily unavailable.'});
@@ -32,9 +33,10 @@ export function guestGateway({db,key,approved,backends,backendKeys,runs,capacity
    if(used===null)return send(401,{code:'GUEST_LIMIT',error:'You have used your five guest messages. Create a free account to keep chatting.'});
    res.setHeader('X-Guest-Remaining',String(GUEST_LIMIT-used));
    run.controller.signal.throwIfAborted();
+   const references=knowledge?await knowledge.context(input.messages):[];
    const [backend,modelId]=modelName.split('::');if(!backends[backend])throw Error('Guest model unavailable');
    const signal=AbortSignal.any([run.controller.signal,AbortSignal.timeout(120000)]);
-   await streamResponse(res,()=>fetcher(backends[backend]+'/api/chat',{method:'POST',headers:{Authorization:'Bearer '+(backendKeys[backend]||key),'Content-Type':'application/json'},body:JSON.stringify({model:modelId,messages:identityMessages(input.messages.map(({role,content})=>({role,content})),{label:model.label,catalog:[{label:model.label}]}),stream:true}),signal}),signal);
+   await streamResponse(res,()=>fetcher(backends[backend]+'/api/chat',{method:'POST',headers:{Authorization:'Bearer '+(backendKeys[backend]||key),'Content-Type':'application/json'},body:JSON.stringify({model:modelId,messages:addKnowledge(identityMessages(input.messages.map(({role,content})=>({role,content})),{label:model.label,catalog:[{label:model.label}]}),references),stream:true}),signal}),signal);
   }finally{run.release();}
  };
 }

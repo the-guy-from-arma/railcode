@@ -37,3 +37,8 @@ The shared ThunderLink stream decoder and branding assets are reused from this
 repository. No source from the coding-agent reference projects listed in
 THUNDERLINK-CODE-ARCHITECTURE.md is copied or bundled. AGPL reference applications
 and components are excluded from the new foundation package.
+
+
+## Shared knowledge service
+
+See knowledge/THIRD-PARTY-NOTICES.md for python-libzim, defusedxml and source-content attribution requirements.

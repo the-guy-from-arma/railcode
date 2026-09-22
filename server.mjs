@@ -1,3 +1,5 @@
+import {modelResearch} from './model-research.mjs';
+import {knowledgeClient,addKnowledge} from './knowledge-client.mjs';
 import {codeReleases} from './code-releases.mjs';
 import {filesAPI,conversationContext} from './files.mjs';
 import {memoryRoute,memoryContext,addMemories} from './memory.mjs';
@@ -42,17 +44,19 @@ const budget=modelBudget();
 const threads=await cpuThreads();const capacity=Number(process.env.MAX_CONCURRENT_CHATS)||Math.max(2,2*(Object.keys(backends).length+1));console.log('Inference CPU threads:',threads,'gateway concurrency:',capacity);
 async function modelCatalog(user){const locks=await lockedModels(),access=db?await db.modelAccess():new Map();return approved.filter(m=>!locks.has(m.name)&&roleCanUse(user,m.name,access)).map(({label})=>({label}));}
 const inventory=modelInventory({providers:{local:signal=>models.installed(signal),...Object.fromEntries(Object.keys(backends).map(id=>[id,signal=>remote(id,'/api/models',undefined,signal)]))}});
-const auto=autoChat({db,approved,inventory,lockedModels,runs,capacity,fetchResponse:async(model,messages,signal)=>{
+const knowledge=knowledgeClient();
+const research=modelResearch(process.env.RESEARCH_DIR||'/data/research');
+const auto=autoChat({knowledge,db,approved,inventory,lockedModels,runs,capacity,fetchResponse:async(model,messages,signal)=>{
  const [backend,id]=model.name.includes('::')?model.name.split('::'):['local',model.name];
  if(backend!=='local'&&!Object.hasOwn(backends,backend))throw Error('Unknown provider');
  return fetch((backend==='local'?upstream:backends[backend])+'/api/chat',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',...(backend==='local'?{}:{Authorization:'Bearer '+(backendKeys[backend]||key)})},body:JSON.stringify({model:id,messages,stream:true,think:false,keep_alive:'30m',options:{...budget,num_thread:threads,num_ctx:model.contextLimit,num_predict:model.outputLimit}}),signal});
 }});
-const guest=guestGateway({db,key,approved,backends,backendKeys,runs,capacity,lockedModels,hash:digest});
+const guest=guestGateway({knowledge,db,key,approved,backends,backendKeys,runs,capacity,lockedModels,hash:digest});
 const personal=connectionsAPI({db,encryptionKey:process.env.CONNECTIONS_ENCRYPTION_KEY||createHash('sha256').update('thunderlink-connections-root:'+key).digest('hex'),origin:'https://ai.thunderlink.online'});
 async function inferAgent(model,{messages,tools,signal},owner,scope='agent:'+owner.id){
  if(runs.size>=capacity)throw Object.assign(Error('Inference capacity reached'),{status:429});
  if(runs.has(scope))throw Object.assign(Error('An inference is already running'),{status:409});
- const run=runs.start(owner.id,model,scope),meter=usageMeter(),started=Date.now();let requestId;signal=AbortSignal.any([signal,run.controller.signal]);try{
+ const run=runs.start(owner.id,model,scope),meter=usageMeter(),started=Date.now();let requestId;messages=addKnowledge(messages,await knowledge.context(messages));signal=AbortSignal.any([signal,run.controller.signal]);try{
   if(!await db.consumeChat(owner,await db.roleLimit(owner)))throw Object.assign(Error('Daily request limit reached'),{status:429});
   requestId=await db.beginRequest(owner,{model,messages});
   let result;
@@ -66,7 +70,7 @@ const coding=codeGateway({db,approved,inventory,lockedModels,infer:inferAgent});
 const releases=codeReleases(process.env.RELEASE_DIR||'/data/releases');
 async function json(req,max=2000000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw Object.assign(Error('Request too large'),{status:413});}try{return JSON.parse(body);}catch{throw Object.assign(Error('Invalid JSON'),{status:400});}}
 async function remote(backend,route,body,signal){if(!Object.hasOwn(backends,backend))throw Error('Unknown model server');const r=await fetch(backends[backend]+route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+(backendKeys[backend]||key),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:signal||AbortSignal.timeout(15000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Model server unavailable');return v;}
-const assets={'/code-release.js':['ui/code-release.js','text/javascript'],'/connections.js':['ui/connections.js','text/javascript'],'/connections.css':['ui/connections.css','text/css'],'/agents':['ui/index.html','text/html'],'/agent-mode.js':['ui/agent-mode.js','text/javascript'],'/agent-mode.css':['ui/agent-mode.css','text/css'],'/memory.js':['ui/memory.js','text/javascript'],'/files.js':['ui/files.js','text/javascript'],'/files.css':['ui/files.css','text/css'],'/settings':['ui/index.html','text/html'],'/settings.js':['ui/settings.js','text/javascript'],'/settings.css':['ui/settings.css','text/css'],'/activity.js':['ui/activity.js','text/javascript'],'/activity.css':['ui/activity.css','text/css'],'/voice.js':['ui/voice.js','text/javascript'],'/voice.css':['ui/voice.css','text/css'],'/audio-capture.js':['ui/audio-capture.js','text/javascript'],'/development.js':['ui/development.js','text/javascript'],'/composer.css':['ui/composer.css','text/css'],'/composer.js':['ui/composer.js','text/javascript'],'/mobile.css':['ui/mobile.css','text/css'],'/mobile.js':['ui/mobile.js','text/javascript'],'/pwa.js':['ui/pwa.js','text/javascript'],'/sw.js':['ui/sw.js','text/javascript'],'/manifest.webmanifest':['ui/manifest.webmanifest','application/manifest+json'],'/offline.html':['ui/offline.html','text/html'],'/icon-192.png':['ui/icon-192.png','image/png'],'/icon-512.png':['ui/icon-512.png','image/png'],'/dashboard.js':['ui/dashboard.js','text/javascript'],'/usage.js':['ui/usage.js','text/javascript'],'/admin':['ui/admin.html','text/html'],'/admin.js':['ui/admin.js','text/javascript'],'/admin.css':['ui/admin.css','text/css'],'/account-reset.js':['ui/account-reset.js','text/javascript'],'/tb-emblem.svg':['ui/tb-emblem.svg','image/svg+xml'],'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/stream.js':['ui/stream.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
+const assets={'/research.js':['ui/research.js','text/javascript'],'/code-release.js':['ui/code-release.js','text/javascript'],'/connections.js':['ui/connections.js','text/javascript'],'/connections.css':['ui/connections.css','text/css'],'/agents':['ui/index.html','text/html'],'/agent-mode.js':['ui/agent-mode.js','text/javascript'],'/agent-mode.css':['ui/agent-mode.css','text/css'],'/memory.js':['ui/memory.js','text/javascript'],'/files.js':['ui/files.js','text/javascript'],'/files.css':['ui/files.css','text/css'],'/settings':['ui/index.html','text/html'],'/settings.js':['ui/settings.js','text/javascript'],'/settings.css':['ui/settings.css','text/css'],'/activity.js':['ui/activity.js','text/javascript'],'/activity.css':['ui/activity.css','text/css'],'/voice.js':['ui/voice.js','text/javascript'],'/voice.css':['ui/voice.css','text/css'],'/audio-capture.js':['ui/audio-capture.js','text/javascript'],'/development.js':['ui/development.js','text/javascript'],'/composer.css':['ui/composer.css','text/css'],'/composer.js':['ui/composer.js','text/javascript'],'/mobile.css':['ui/mobile.css','text/css'],'/mobile.js':['ui/mobile.js','text/javascript'],'/pwa.js':['ui/pwa.js','text/javascript'],'/sw.js':['ui/sw.js','text/javascript'],'/manifest.webmanifest':['ui/manifest.webmanifest','application/manifest+json'],'/offline.html':['ui/offline.html','text/html'],'/icon-192.png':['ui/icon-192.png','image/png'],'/icon-512.png':['ui/icon-512.png','image/png'],'/dashboard.js':['ui/dashboard.js','text/javascript'],'/usage.js':['ui/usage.js','text/javascript'],'/admin':['ui/admin.html','text/html'],'/admin.js':['ui/admin.js','text/javascript'],'/admin.css':['ui/admin.css','text/css'],'/account-reset.js':['ui/account-reset.js','text/javascript'],'/tb-emblem.svg':['ui/tb-emblem.svg','image/svg+xml'],'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/stream.js':['ui/stream.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
 
 http.createServer(async(req,res)=>{
  const send=(code,v)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(v));};
@@ -130,6 +134,8 @@ http.createServer(async(req,res)=>{
   if(url.pathname.startsWith('/api/agents'))return await agents({req,url,user,send,json});
   if(url.pathname.startsWith('/api/code/'))return await coding({req,res,url,user,session,send,json});
   if(url.pathname.startsWith('/api/voice/'))return await voice({req,res,url,user,send});
+  if(url.pathname.startsWith('/api/admin/research'))return await research.route({req,url,user,internal:admin,send,json});
+  if(url.pathname.startsWith('/api/admin/knowledge'))return await knowledge.route({req,url,user,internal:admin,send,json});
   if(url.pathname.startsWith('/api/admin/'))return await adminRoute({req,url,send,json,db,user,internal:admin,approved,cancel,monitor,runtime:()=>({active:runs.size,capacity,uptime:Math.floor(process.uptime())})});
   if(req.method==='GET'&&url.pathname==='/api/usage'){if(!user)return send(403,{error:'User account required'});return send(200,await db.usage(user));}
   if(url.pathname.startsWith('/api/conversations')){
@@ -174,6 +180,7 @@ http.createServer(async(req,res)=>{
    input.messages=addMemories(identityMessages(messages,{label:approved.find(m=>m.name===input.model)?.label,inputMode:input.inputMode==='voice'?'voice':'text',catalog:await modelCatalog(user)}),memories);
   }
   else if(!input.messages[0]?.content?.startsWith(IDENTITY_MARKER))input.messages=identityMessages(input.messages,{label:approved.find(m=>m.name===input.model)?.label,catalog:await modelCatalog(user)});
+  input.messages=addKnowledge(input.messages,await knowledge.context(input.messages));
   if(user)input.messages=personalize(input.messages,await db.profile(user));
   if(!admin&&!approved.some(a=>a.name===input.model))return send(403,{error:'This model is not available for public use'});
   if(!admin&&!roleCanUse(user,input.model,await db.modelAccess()))return send(403,{error:'This model is not available for your account role.'});

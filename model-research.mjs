@@ -1,0 +1,24 @@
+import {mkdir,readFile,writeFile,rename} from 'node:fs/promises';
+import path from 'node:path';
+import {isAdmin} from './admin-api.mjs';
+import {connectionFetch,connectionError as fail} from './connection-network.mjs';
+export const validRepo=id=>typeof id==='string'&&/^[\w.-]+\/[\w.-]+$/.test(id)&&id.length<=160;
+export function assessFile(file,budget){const size=Number(file.size||file.lfs?.size)||null;return {name:file.rfilename||file.path,size,withinWeightBudget:size===null?null:size<=budget,status:size===null?'Size unknown':size>budget?'Exceeds weight budget':'Fits weight-file budget; RAM, CPU and runtime need testing'};}
+export function modelResearch(directory,{fetcher=connectionFetch,clock=()=>new Date().toISOString()}={}){
+ let state,chain=Promise.resolve(),scanning=false;const location=path.join(directory,'models.json');
+ async function load(){if(state)return state;await mkdir(directory,{recursive:true});try{state=JSON.parse(await readFile(location,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;state={weightBudget:4*1024**3,watches:[],alerts:[],lastScan:null};}return state;}
+ function edit(fn){const next=chain.then(async()=>{await load();const result=await fn(state);await writeFile(location+'.tmp',JSON.stringify(state),{mode:0o600});await rename(location+'.tmp',location);return result;});chain=next.catch(()=>{});return next;}
+ async function get(url){const r=await fetcher(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw fail('Hugging Face request failed ('+r.status+').',502);return r.json();}
+ async function inspect(id){if(!validRepo(id))throw fail('Use a Hugging Face owner/repository ID.');const info=await get('https://huggingface.co/api/models/'+id+'?blobs=true');const s=await load();return{id,sha:info.sha,lastModified:info.lastModified,license:info.cardData?.license||'Check model card',gated:!!info.gated,files:(info.siblings||[]).filter(f=>/\.gguf$/i.test(f.rfilename)).slice(0,150).map(f=>assessFile(f,s.weightBudget)),url:'https://huggingface.co/'+id,warning:'Repository changes may be documentation, not new weights. Split GGUF parts must be counted together. No model is installed or replaced automatically.'};}
+ async function scan(){if(scanning)return;scanning=true;try{const watches=[...(await load()).watches];for(const w of watches){try{const info=await inspect(w.id);await edit(s=>{const row=s.watches.find(x=>x.id===w.id);if(!row)return;if(row.sha&&row.sha!==info.sha)s.alerts.unshift({id:w.id,at:clock(),sha:info.sha,text:'Repository revision changed; inspect weights and benchmark before switching.'});row.sha=info.sha;row.checkedAt=clock();row.error=null;row.fitsWeightBudget=info.files.some(f=>f.withinWeightBudget===true);s.alerts=s.alerts.slice(0,100);});}catch(e){await edit(s=>{const row=s.watches.find(x=>x.id===w.id);if(row)row.error=e.message;});}}await edit(s=>s.lastScan=clock());}finally{scanning=false;}}
+ const timer=setInterval(()=>void scan().catch(()=>{}),6*3600000);timer.unref();
+ async function route({req,url,user,internal,send,json}){if(!internal&&!isAdmin(user))return send(403,{error:'Owner access required.'});const p=url.pathname;
+ if(req.method==='GET'&&p==='/api/admin/research')return send(200,{...await load(),scanning,intervalHours:6});
+ if(req.method==='GET'&&p==='/api/admin/research/search'){const q=(url.searchParams.get('q')||'').trim().slice(0,100);const u=new URL('https://huggingface.co/api/models');u.search=new URLSearchParams({search:q,filter:'gguf',sort:'lastModified',direction:'-1',limit:'30',full:'true'});const results=await get(u);return send(200,{models:results.map(m=>({id:m.id,lastModified:m.lastModified,downloads:m.downloads,gated:!!m.gated})),note:'Newest repository activity, not necessarily a newer or better model. Inspect individual files for size.'});}
+ if(req.method==='GET'&&p==='/api/admin/research/inspect')return send(200,await inspect(url.searchParams.get('id')));
+ if(req.method==='POST'&&p==='/api/admin/research/scan'){void scan().catch(()=>{});return send(202,{ok:true});}
+ if(req.method==='POST'&&p==='/api/admin/research/budget'){const {bytes}=await json(req,1000);if(!Number.isSafeInteger(bytes)||bytes<128*1024**2||bytes>64*1024**3)throw fail('Choose a weight budget between 128 MB and 64 GB.');await edit(s=>s.weightBudget=bytes);return send(200,{ok:true});}
+ if(req.method==='POST'&&p==='/api/admin/research/watch'){const {id,remove}=await json(req,1000);if(!validRepo(id))throw fail('Invalid repository ID');const info=remove?null:await inspect(id);await edit(s=>{s.watches=s.watches.filter(w=>w.id!==id);if(!remove){if(s.watches.length>=20)throw fail('Watch up to 20 repositories.');s.watches.push({id,sha:info.sha,checkedAt:clock(),fitsWeightBudget:info.files.some(f=>f.withinWeightBudget===true)});}});return send(200,{ok:true});}
+ return send(404,{error:'Not found'});}
+ return {route,inspect,scan,stop:()=>clearInterval(timer)};
+}
