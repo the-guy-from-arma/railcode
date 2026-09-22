@@ -1,4 +1,6 @@
 import {preparedUploads} from './prepared-upload.mjs';
+import {cleanupBootstrap} from './cleanup-bootstrap.mjs';
+await cleanupBootstrap();
 import http from 'node:http';
 import https from 'node:https';
 import {mkdir,readFile,writeFile,rename,rm,stat,statfs,readdir} from 'node:fs/promises';
