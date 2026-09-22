@@ -10,6 +10,60 @@ KEY=os.environ.get('EXPERIMENT_KEY','')
 state={'status':'idle'}
 loading=threading.Lock();chat=threading.Lock()
 process=None;lease=None;last_used=0;tunnels=False
+HEARTBEAT_SECONDS=10
+GENERATION_SECONDS=540
+
+class GenerationGuard:
+    """Keep the public stream alive even while native prefill blocks reads."""
+    def __init__(self,handler,active_process,streaming):
+        self.handler=handler;self.active_process=active_process;self.streaming=streaming
+        self.finished=threading.Event();self.cancelled=threading.Event()
+        self.write_lock=threading.Lock();self.cancel_lock=threading.Lock()
+        self.started=time.monotonic();self.visible=False;self.error=None;self.pulse=None
+        self.timer=threading.Timer(GENERATION_SECONDS,self.cancel,args=('Generation exceeded the preview time limit',))
+        self.timer.daemon=True
+    def emit(self,event):
+        with self.write_lock:
+            if event.get('done'):self.finished.set();self.timer.cancel()
+            if event.get('message',{}).get('content'):self.visible=True
+            self.handler.wfile.write(json.dumps(event).encode()+b'\n');self.handler.wfile.flush()
+    def heartbeat(self):
+        with self.write_lock:
+            if self.finished.is_set():return
+            event={'status':'generating' if self.visible else 'processing','elapsed_seconds':round(time.monotonic()-self.started)}
+            self.handler.wfile.write(json.dumps(event).encode()+b'\n');self.handler.wfile.flush()
+    def keep_alive(self):
+        while not self.finished.wait(HEARTBEAT_SECONDS):
+            try:self.heartbeat()
+            except OSError:
+                self.cancel('Client disconnected');return
+    def start(self):
+        # A blocked downstream socket must not hold the single model indefinitely.
+        self.handler.connection.settimeout(5)
+        if self.streaming:
+            self.handler.send_response(200)
+            for key,value in [('Content-Type','application/x-ndjson'),('Cache-Control','no-cache, no-transform'),('X-Accel-Buffering','no')]:self.handler.send_header(key,value)
+            self.handler.end_headers();self.heartbeat()
+            self.pulse=threading.Thread(target=self.keep_alive,daemon=True);self.pulse.start()
+        self.timer.start()
+    def cancel(self,reason):
+        with self.cancel_lock:
+            if self.cancelled.is_set() or self.finished.is_set():return
+            self.error=reason;self.cancelled.set()
+            state.update(status='interrupted',error=reason)
+            # Only this request's process may be stopped, never a future load.
+            if self.active_process:service.terminate(self.active_process)
+    def close(self):
+        self.finished.set();self.timer.cancel()
+        if self.timer.is_alive():self.timer.join()
+        if self.pulse:self.pulse.join()
+
+def completion_event(item,limit):
+    event={'model':MODEL,'message':{'role':'assistant','content':item.get('content','')},'done':bool(item.get('stop'))}
+    if event['done']:
+        event.update(eval_count=item.get('tokens_predicted',0),prompt_eval_count=item.get('tokens_evaluated',0),
+            done_reason='length' if item.get('stopped_limit') or item.get('stop_type')=='limit' or item.get('tokens_predicted',0)>=limit else 'stop')
+    return event
 
 def model_file():
     proof=json.loads(Path('/data/grok-compatible-manifest.json').read_text())
@@ -76,7 +130,10 @@ class Handler(BaseHTTPRequestHandler):
             try:model_file()
             except Exception:return self.answer(200,{'models':[]})
             return self.answer(200,{'models':[{'name':MODEL,'model':MODEL,'size':65270868992,'details':{'family':'grok','parameter_size':'314B','quantization_level':'IQ1_S'}}]})
-        if self.path in ('/api/download','/status'):return self.answer(200,{'job':state.copy(),'model':MODEL})
+        if self.path in ('/api/download','/status'):
+            job=state.copy()
+            if job.get('status')=='ready' and (not process or process.poll() is not None):job.update(status='interrupted',error='Native model is no longer running')
+            return self.answer(200,{'job':job,'model':MODEL})
         self.answer(404,{'error':'Not found'})
     def do_POST(self):
         global last_used
@@ -102,29 +159,40 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError,TypeError,json.JSONDecodeError) as error:return self.answer(400,{'error':str(error)})
         streaming=body.get('stream') is True
         headers_sent=False
+        guard=None;submitted=False
         try:
             last_used=time.monotonic()
             if state['status']!='ready' or not process or process.poll() is not None:
                 begin_load();return self.answer(503,{'error':'Cataclysm is warming up. Please retry when its status is ready.'})
             tokens=service.request('http://127.0.0.1:8084/tokenize',{'content':prompt},timeout=30)['tokens']
             if len(tokens)>7900:raise ValueError('Conversation exceeds this preview’s context limit')
+            guard=GenerationGuard(self,process,streaming)
+            headers_sent=streaming;guard.start()
             request=urllib.request.Request('http://127.0.0.1:8084/completion',data=json.dumps({'prompt':prompt,'n_predict':limit,'temperature':0.3,'stream':streaming,'stop':['\nUser:','\nSystem:']}).encode(),headers={'Content-Type':'application/json'})
+            submitted=True
             with urllib.request.urlopen(request,timeout=600) as response:
                 if not streaming:
-                    result=json.load(response);return self.answer(200,{'model':MODEL,'message':{'role':'assistant','content':result.get('content','')},'done':True,'eval_count':result.get('tokens_predicted',0),'prompt_eval_count':result.get('tokens_evaluated',0)})
-                self.send_response(200);self.send_header('Content-Type','application/x-ndjson');self.end_headers();headers_sent=True
+                    result=json.load(response);guard.finished.set();return self.answer(200,completion_event({**result,'stop':True},limit))
+                completed=False
                 for raw in response:
                     if not raw.startswith(b'data: '):continue
                     if raw.strip()==b'data: [DONE]':break
-                    item=json.loads(raw[6:]);done=bool(item.get('stop'))
-                    event={'model':MODEL,'message':{'role':'assistant','content':item.get('content','')},'done':done}
-                    if done:event.update(eval_count=item.get('tokens_predicted',0),prompt_eval_count=item.get('tokens_evaluated',0))
-                    self.wfile.write(json.dumps(event).encode()+b'\n');self.wfile.flush()
-        except (BrokenPipeError,ConnectionResetError):pass
+                    item=json.loads(raw[6:]);event=completion_event(item,limit)
+                    guard.emit(event)
+                    if event['done']:completed=True;break
+                if not completed:raise RuntimeError('Native response ended without a completion event')
+        except (BrokenPipeError,ConnectionResetError):
+            if guard:guard.cancel('Client disconnected')
         except Exception as error:
-            if not headers_sent:self.answer(400 if isinstance(error,ValueError) else 502,{'error':str(error)[:400]})
-            else:self.wfile.write(json.dumps({'error':'Generation interrupted','done':True}).encode()+b'\n')
-        finally:last_used=time.monotonic();chat.release()
+            if guard and submitted:guard.cancel('Generation interrupted')
+            message=(guard.error if guard and guard.error else str(error))[:400]
+            try:
+                if not headers_sent:self.answer(400 if isinstance(error,ValueError) else 502,{'error':message})
+                else:guard.emit({'error':message,'done':True})
+            except OSError:pass
+        finally:
+            if guard:guard.close()
+            last_used=time.monotonic();chat.release()
 
 def idle_monitor():
     global process,lease
@@ -142,3 +210,4 @@ if __name__=='__main__':
     class Server(ThreadingHTTPServer):address_family=socket.AF_INET6
     threading.Thread(target=idle_monitor,daemon=True).start()
     Server(('::',int(os.environ.get('GROK_BACKEND_PORT','8083'))),Handler).serve_forever()
+
