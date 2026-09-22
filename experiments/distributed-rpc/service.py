@@ -88,7 +88,7 @@ def benchmark():
             state.update(state='benchmarking',mode=mode)
             log=DATA/(mode+'.log')
             args=['llama-server','-m',str(DATA/'model.gguf'),'--host','127.0.0.1','--port','8081','-c','1024','-t','2','-tb','2','--parallel','1','--no-warmup']
-            if mode=='distributed':args+=['--rpc','127.0.0.1:51001,127.0.0.1:51002','--device','RPC0[127.0.0.1:51001],RPC0[127.0.0.1:51002]','--tensor-split','1,1','--split-mode','layer','-ngl','99']
+            if mode=='distributed':args+=['--rpc','127.0.0.1:51001,127.0.0.1:51002','--device','RPC0,RPC1','--tensor-split','1,1','--split-mode','layer','-ngl','99']
             else:args+=['-ngl','0']
             started=time.monotonic();p=spawn(args,log)
             try:
