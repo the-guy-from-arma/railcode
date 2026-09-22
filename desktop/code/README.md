@@ -17,7 +17,7 @@ npm run code:pack
 npm run code:dist
 ```
 
-`code:pack` produces the unpacked Windows application. `code:dist` produces `release/code/ThunderLink-Code.exe`. Close the application before repackaging. The portable executable is an unsigned development preview, not a signed 1.0 release or installer.
+`code:pack` produces the unpacked Windows application. `code:dist` produces the portable `release/code/ThunderLink-Code.exe` and assisted `release/code/ThunderLink-Code-Setup-<version>.exe`. Close the application before repackaging. Both are unsigned development previews, not signed 1.0 releases.
 
 The app uses the existing ThunderLink account service. Sign in through the bottom-left account menu. Tokens remain in the main process and are encrypted by Electron safeStorage. Projects, drafts, local coding conversations, window state and settings live under `%APPDATA%/ThunderLink Code`; moving/updating the portable executable preserves them.
 
@@ -25,7 +25,7 @@ Choose project → New project → Add opens a native directory picker. A projec
 
 For automated backend fixture tests, `THUNDERLINK_CODE_DATA` may point at a disposable absolute data directory. Never point verification at a user's real source tree. The terminal acceptance check creates and removes its own temporary directory and verifies actual PowerShell processes exit.
 
-Known foundation limits: Windows x64 only; text files up to 1 MiB, 30 tabs and 100 local conversations per project; bounded literal search; only empty directories can be deleted; no cloud sync of local project drafts. Filesystem checks do not defend against a hostile external process racing directory replacements at the OS level. Signing, installer, secure update service and clean-machine certification remain Phase 10 work.
+Known foundation limits: Windows x64 only; text files up to 1 MiB, 30 tabs and 100 local conversations per project; bounded literal search; only empty directories can be deleted; no cloud sync of local project drafts. Filesystem checks do not defend against a hostile external process racing directory replacements at the OS level. Signing, automatic verified installation and clean-machine certification remain Phase 10 work.
 
 ## Coding preview (Phase 2)
 
@@ -59,6 +59,6 @@ The PWA sidebar announces ThunderLink Code. GET /api/code-release returns curren
 
 PUT /api/admin/code-release requires the server publisher credential, a monotonically increasing semantic version, minimum supported version and SHA-256. Uploads are bounded to 256 MiB and checked before an atomic manifest replacement. Installers live in RELEASE_DIR (default /data/releases on the existing persistent volume); keep one gateway replica for this filesystem publisher. Old version files are retained for operator rollback and need storage management. A Git push alone does not publish a Windows binary: build/test the installer, then run desktop/publish-code.mjs with THUNDERLINK_RELEASE_KEY supplied privately. The PWA download URL immediately resolves the published version; open pages refresh their preview link on focus and each minute.
 
-Desktop update checks run at startup, on focus and every 15 minutes. The footer reports an available or required update according to the release minimumVersion. Clicking opens the fixed ThunderLink AI site for an authenticated developer download. Installation is user-driven; there is no automatic remote executable launch. Existing portable builds predating 0.4.1 require a one-time manual replacement. The assisted NSIS installer detects its registered existing per-user installation and asks before replacement, using the same app ID and preserving AppData. It does not overwrite a portable EXE in an arbitrary folder.
+Desktop update checks run at startup, on focus and every 15 minutes. The footer reports an available or required update according to the release minimumVersion. Clicking opens the fixed ThunderLink AI site for an authenticated developer download. Installation is user-driven; there is no automatic remote executable launch. Existing portable builds predating 0.4.1 require a one-time manual replacement. The publisher defaults minimumVersion to the new version, so older supported clients show Update required; THUNDERLINK_MINIMUM_VERSION can retain support for an older release. The assisted NSIS installer detects its registered existing per-user installation and asks before replacement, using the same app ID and preserving AppData. It does not overwrite a portable EXE in an arbitrary folder.
 
 Validation: 94 automated tests passed, including real release streams, corruption/rollback rejection, role authorization and numeric version policy. Both x64 packages built; package metadata is 0.4.1 and the window icon was visually inspected. Full installer upgrade and clean-machine validation remain pending. The development installer is unsigned; signed automatic updates and clean-machine certification are still Phase 10 work.

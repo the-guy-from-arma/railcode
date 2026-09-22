@@ -12,7 +12,8 @@
     "code:test:terminal": "node desktop/code/verify-terminal.cjs",
     "code:start": "node desktop/prepare-code.cjs && electron desktop/code",
     "code:pack": "node desktop/prepare-code.cjs && electron-builder --config desktop/code-builder.json --win --dir --x64",
-    "code:dist": "node desktop/prepare-code.cjs && electron-builder --config desktop/code-builder.json --win portable --x64"
+    "code:dist": "node desktop/prepare-code.cjs && electron-builder --config desktop/code-builder.json --win nsis portable --x64",
+    "code:publish": "node desktop/publish-code.mjs"
   },
   "devDependencies": {
     "electron": "^44.4.3",
