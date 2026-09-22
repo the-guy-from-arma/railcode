@@ -52,6 +52,7 @@
   active=true;selected=id;lastRender='';pane.hidden=false;document.body.classList.add('agent-mode');byId('agent-open').setAttribute('aria-pressed','true');history.replaceState(null,'','/agents');notice('Loading your tasks…');draw();byId('drawer-close').click();await refresh();
  }
  window.ThunderAgents={leave,open,refresh,sync(){
+  window.ThunderConnections?.sync();
   if(owner===user?.id)return;const requested=location.pathname==='/agents';owner=user?.id;epoch++;snapshot=null;selected=null;lastRender='';byId('agent-prompt').value='';presets.replaceChildren();byId('agent-connections').replaceChildren();delete byId('agent-connections').dataset.signature;model.replaceChildren();leave();if(user){void refresh();if(requested)void open();}
  }};
  byId('agent-navigation').onclick=()=>byId('drawer-toggle').click();

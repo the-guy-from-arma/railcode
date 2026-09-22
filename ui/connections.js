@@ -1,5 +1,5 @@
 (()=>{
- const root=()=>document.getElementById('settings-connections');let epoch=0;
+ const root=()=>document.getElementById('settings-connections');let epoch=0,account;
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
  const button=(label,fn,cls)=>{const b=el('button',label,cls);b.type='button';b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){status(e.message);}finally{b.disabled=false;}};return b;};
  const status=s=>{const n=document.getElementById('connections-status');if(n)n.textContent=s;};
@@ -9,6 +9,7 @@
  const checks=(parent,items,values=[])=>{const nodes=[];for(const item of items){const l=el('label',null,'connection-check'),c=el('input');c.type='checkbox';c.value=item.id;c.checked=values.includes(item.id);l.append(c,el('span',item.label));parent.append(l);nodes.push(c);}return()=>nodes.filter(c=>c.checked).map(c=>c.value);};
  async function load(){
   const current=++epoch,owner=user?.id;
+  if(!owner){root().replaceChildren(el('p','Sign in to manage your connections.'));return;}
   root().replaceChildren(el('p','Loading your connections…'));
   try{
    const [data,agents]=await Promise.all([request('/api/connections'),request('/api/agents')]);if(current!==epoch||user?.id!==owner)return;
@@ -39,5 +40,6 @@
   }catch(e){if(current===epoch&&user?.id===owner)root().replaceChildren(el('p',e.message));}
  }
  window.loadConnections=load;
+ window.ThunderConnections={sync(){if(account===user?.id)return;account=user?.id;epoch++;root().replaceChildren();if(account&&document.getElementById('settings-dialog').open&&!document.querySelector('[data-section=connections]').hidden)void load();}};
 })();
 
