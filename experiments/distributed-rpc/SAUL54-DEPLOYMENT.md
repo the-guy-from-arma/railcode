@@ -22,10 +22,11 @@ limits context to 8,192 tokens, limits output to 512 tokens during this trial,
 allows one generation, and terminates inference after a 300-second wall limit.
 Idle inference unloads after ten minutes. RPC ports stay private.
 
-Status: storage implementation and boundary/allocation/template tests completed.
-Production readiness requires successful Railway checksum verification, real
-layer allocation and RAM observations, full ThunderLink identity/reference/history
-benchmarks, and gateway testing. Do not remove Coming soon based on unit tests.
+Status: deployed, publisher checksum verified, balanced RPC inference loaded,
+recovery validated, and 12 targeted tests passed. Full-context inference failed
+readiness: first-token latency was about 107 seconds and the model repeated
+paragraphs until the bounded execution watchdog stopped it. Keep Coming soon and
+the gateway chat guard enabled. See SAUL54-VALIDATION.md for measured evidence.
 
 Sources:
 - https://huggingface.co/Equall/SaulLM-54B-Instruct
