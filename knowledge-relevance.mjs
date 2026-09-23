@@ -8,9 +8,11 @@ export function referenceScore(query,hit){
 }
 function topicWordsBody(text){return String(text).toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];}
 export function usableReference(query,hit){
+ if(hit.nodeId==='courtlistener'&&!/\b(?:law|legal|court|judge|judicial|statute|litigation|docket|opinion|holding|deference|constitutional|constitution|case|rights|v\.\s)/i.test(query))return false;
  const text=String(hit.text||'').trim();
  // A title/docket alone is not evidence for a holding or factual answer.
  if(text.length<80||text===String(hit.title||'').trim())return false;
  try{if(!['https:','http:'].includes(new URL(hit.url).protocol))return false;}catch{return false;}
  return referenceScore(query,hit)>=0.4;
 }
+export function suppliedContextOnly(query){return /\b(?:use|using|based on|answer using|answer from)\s+only\b[\s\S]{0,80}\b(?:supplied|provided|following|this)\b/i.test(query);}
