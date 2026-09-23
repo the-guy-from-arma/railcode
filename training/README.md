@@ -37,20 +37,32 @@ groups that overlap official holdouts. This is not semantic decontamination or
 a comprehensive privacy review. Cross-dataset review is required before mixing.
 Maintain separate profiles/artifacts for each track and base model revision.
 
-## Weight-training gate
+## Railway CPU weight-training trial
 
-Railway's platform use-cases documentation says GPU compute is not supported
-adequately: https://docs.railway.com/platform/use-cases. Current model containers
-are CPU inference workers, not GPU trainers. Their quantized GGUF inference files
-must not be treated as ordinary trainable Transformer checkpoints.
+The user requires Railway-only infrastructure. A separate `cpu-lora-pilot` service
+runs actual CPU LoRA training, not just data preparation. It has 16 vCPU, 24 GB RAM
+(the account rejected 32 GB), a separate persistent volume and a 45-minute process
+deadline. It never runs locally or replaces a fleet model automatically.
 
-For production fine-tuning, select the exact trainable base checkpoint matching
-each inference family and review its license/chat template. Use an isolated GPU
-worker with PEFT/LoRA; save adapters, optimizer state, configuration, base revision,
-dataset hashes and learning curves. Begin with one suitable model, compare with
-its unchanged baseline, then convert/package only after independent evaluation.
-An external GPU deployment requires separately selecting/authorizing its provider.
-No such provider is provisioned here. No model weights have been trained here.
+The first feasibility trial uses the Apache-2.0 Qwen3-1.7B trainable checkpoint,
+pinned in cpu-pilot.json, with 64 passage-grounding examples and 16 distinct
+validation examples. It trains rank-8 query/value adapters, masks prompt tokens,
+rejects truncated samples, uses float32 CPU, and compares token-weighted validation
+loss before/after. Official test data is not used for tuning. A small loss improvement
+is not evidence of legal competence. Record timing before considering larger runs.
+
+CPU fine-tuning is supported by Transformers; this avoids a GPU provider but can
+be much slower for large models. Existing quantized GGUF inference files are not
+used as trainable Transformer checkpoints. Each candidate adapter is tied to its
+base revision; an adapter cannot be freely moved between fleet model families.
+
+The service starts a single pilot on a fresh volume and persists state, logs,
+metrics and the adapter. Restarts mark an in-flight job interrupted instead of
+silently rerunning training. Failed/interrupted pilots require an operator-reviewed
+retry. No external GPU provider is provisioned.
+
+References: https://huggingface.co/docs/transformers/perf_train_cpu and
+https://huggingface.co/docs/peft/en/package_reference/lora
 
 ## Evaluation and promotion
 

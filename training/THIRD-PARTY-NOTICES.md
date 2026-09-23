@@ -20,3 +20,8 @@ Prepared datasets retain provenance in every record and the immutable catalog:
 
 Datasets are stored in Railway volumes, not embedded in the application executable
 or committed to Git. Refer to each pinned source card in catalog.json for provenance.
+
+CPU pilot runtime: PyTorch 2.10.0 (BSD-style license), Transformers 4.57.6
+(Apache-2.0), PEFT 0.18.1 (Apache-2.0); package distributions retain licenses.
+Pilot base: Qwen/Qwen3-1.7B, Apache-2.0, revision recorded in cpu-pilot.json.
+https://huggingface.co/Qwen/Qwen3-1.7B
