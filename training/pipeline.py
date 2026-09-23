@@ -46,6 +46,12 @@ def convert(row, entry):
         answers = row['answers']['text']
         messages = [{'role': 'user', 'content': 'Answer using only this passage. If it does not supply the answer, say that it is not stated.\nPassage: ' + row['context'] + '\nQuestion: ' + row['question']},
                     {'role': 'assistant', 'content': answers[0] if len(answers) else 'The passage does not state the answer.'}]
+    elif kind == 'boolq':
+        group = row['passage']
+        if not isinstance(row['answer'], bool):
+            raise ValueError('Boolean target required')
+        messages = [{'role': 'user', 'content': 'Answer yes or no based on this passage.\nPassage: ' + row['passage'] + '\nQuestion: ' + row['question']},
+                    {'role': 'assistant', 'content': 'Yes.' if row['answer'] else 'No.'}]
     elif kind == 'billsum':
         group = row['text']
         messages = [{'role': 'user', 'content': 'Summarize this US bill as written. Do not assume it was enacted or remains current law.\n' + row['text']},

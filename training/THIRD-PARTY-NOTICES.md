@@ -8,7 +8,7 @@ official Python image retain their respective bundled license notices.
 
 Prepared datasets retain provenance in every record and the immutable catalog:
 
-- HuggingFaceTB SmolTalk **smol-constraints and smol-rewrite only**, Apache-2.0.
+- HuggingFaceTB SmolTalk **smol-constraints, smol-rewrite and smol-summarize only**, Apache-2.0.
   https://huggingface.co/datasets/HuggingFaceTB/smoltalk
 - BigCode self-oss-instruct-sc2-exec-filter-50k, Open Data Commons Attribution.
   https://huggingface.co/datasets/bigcode/self-oss-instruct-sc2-exec-filter-50k
@@ -17,6 +17,9 @@ Prepared datasets retain provenance in every record and the immutable catalog:
   https://huggingface.co/datasets/rajpurkar/squad_v2
 - BillSum, FiscalNote / Kornilova and Eidelman, CC0-1.0.
   https://huggingface.co/datasets/FiscalNote/billsum
+- BoolQ, Google Research / Clark et al., CC BY-SA 3.0. Derived prepared records
+  retain attribution and share-alike obligations. Official validation is held out.
+  https://huggingface.co/datasets/google/boolq
 
 Datasets are stored in Railway volumes, not embedded in the application executable
 or committed to Git. Refer to each pinned source card in catalog.json for provenance.
