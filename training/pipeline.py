@@ -133,9 +133,11 @@ def prepare(entry, root, budget, progress=lambda _: None):
     raw.mkdir(exist_ok=True)
     total = sum(f['bytes'] for f in entry['files'])
     used = sum(p.stat().st_size for p in root.rglob('*') if p.is_file())
-    if used + total * 12 + RESERVE > budget or shutil.disk_usage(root).free < total * 12 + RESERVE:
+    # Parquet dictionary compression can be very high for repeated QA passages.
+    # Reserve room for normalization plus its temporary SQLite copy and indexes.
+    if used + total * 120 + RESERVE > budget or shutil.disk_usage(root).free < total * 120 + RESERVE:
         raise ValueError('Insufficient preparation budget/free space')
-    output_limit = min(total * 5 + 10_000_000, (budget - used - total - RESERVE) // 3)
+    output_limit = min(total * 40 + 10_000_000, (budget - used - total - RESERVE) // 3)
     for i, f in enumerate(entry['files']):
         progress({'stage': 'download', 'file': i + 1, 'files': len(entry['files'])})
         download(entry, f, raw / (f['sha256'] + '.parquet'))

@@ -57,7 +57,7 @@ class Handler(BaseHTTPRequestHandler):
         if not hmac.compare_digest(self.headers.get('Authorization', ''), 'Bearer ' + key):
             return self.reply(401, {'error': 'Unauthorized'})
         if self.path == '/status':
-            return self.reply(200, {'job': state(), 'prepared': [json.loads(p.read_text()) for p in root.glob('*/READY.json')], 'weightTraining': {'status': 'blocked_compute', 'reason': 'No GPU training worker configured; no model weights have been changed.'}})
+            return self.reply(200, {'job': state(), 'prepared': [json.loads(p.read_text()) for p in root.glob('*/READY.json')], 'weightTraining': {'status': 'separate_cpu_pilot', 'reason': 'CPU feasibility training runs in the isolated cpu-lora-pilot service; this service prepares data only.'}})
         if self.path == '/catalog':
             return self.reply(200, catalog)
         return self.reply(404, {'error': 'Not found'})
