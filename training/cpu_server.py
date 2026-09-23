@@ -31,7 +31,11 @@ class Handler(BaseHTTPRequestHandler):
         elif not hmac.compare_digest(self.headers.get('Authorization', ''), 'Bearer ' + key):
             status, data = 401, {'error': 'Unauthorized'}
         elif self.path == '/status':
-            status, data = 200, {p.stem: json.loads(p.read_text()) for p in [root/'state.json', root/'pilot.json', root/'result.json'] if p.exists()}
+            status, data = 200, {'experiments': {
+                folder.name: {p.stem: json.loads(p.read_text()) for p in
+                    [folder/name for name in ['state.json','pilot.json','result.json','evaluation.json','review.json']] if p.exists()}
+                for folder in [root, root.parent/'cpu-pilot-v2'] if folder.exists()
+            }}
         else:
             status, data = 404, {'error': 'Not found'}
         body = json.dumps(data).encode()

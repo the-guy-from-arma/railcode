@@ -30,7 +30,8 @@ def run(root):
     progress('preparing_data')
     data = root / 'data'
     data.mkdir(exist_ok=True)
-    ready = prepare(entry, data, 40_000_000_000)
+    ready_file = data / entry['id'] / 'READY.json'
+    ready = json.loads(ready_file.read_text()) if ready_file.exists() else prepare(entry, data, 40_000_000_000)
     generation = data / entry['id'] / ready['generation']
     progress('downloading_base', model=config['model'], revision=config['revision'])
     checkpoint = snapshot_download(config['model'], revision=config['revision'], cache_dir=root / 'models', allow_patterns=['*.json', '*.safetensors', '*.jinja', '*.txt'], max_workers=2)
@@ -44,7 +45,7 @@ def run(root):
             raise ValueError('Base checkpoint integrity failure')
     tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=False)
 
-    def examples(split, limit):
+    def examples(split, limit, supported_fraction=0.5):
         result = []
         answerable = {True: 0, False: 0}
         with (generation / (split + '.jsonl')).open(encoding='utf8') as stream:
@@ -52,7 +53,8 @@ def run(root):
                 row = json.loads(line)
                 messages = row['messages']
                 supported = messages[-1]['content'] != 'The passage does not state the answer.'
-                if answerable[supported] >= limit // 2:
+                target = int(limit * supported_fraction) if supported else limit - int(limit * supported_fraction)
+                if answerable[supported] >= target:
                     continue
                 prefix = tokenizer.apply_chat_template(messages[:-1], tokenize=True, add_generation_prompt=True, enable_thinking=False)
                 full = tokenizer.apply_chat_template(messages, tokenize=True, enable_thinking=False)
@@ -69,7 +71,8 @@ def run(root):
             raise ValueError('Not enough untruncated, correctly masked examples')
         return result
 
-    train = examples('train', 64)
+    round_two = os.environ.get('PILOT_ROUND') == '2'
+    train = examples('train', 128 if round_two else 64, 0.75 if round_two else 0.5)
     validation = examples('validation', 16)
     progress('loading_cpu_model', trainExamples=len(train), validationExamples=len(validation))
     base = AutoModelForCausalLM.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=False, torch_dtype=torch.float32, attn_implementation='eager')
@@ -91,7 +94,8 @@ def run(root):
     progress('baseline_evaluation')
     baseline = evaluate()
     progress('training', baselineLoss=baseline, trainableParameters=sum(p.numel() for p in parameters))
-    optimizer = torch.optim.AdamW(parameters, lr=0.0002)
+    learning_rate = 0.00005 if round_two else 0.0002
+    optimizer = torch.optim.AdamW(parameters, lr=learning_rate)
     losses = []
     train_start = time.monotonic()
     model.train()
@@ -112,7 +116,7 @@ def run(root):
     adapter = root / 'adapter-candidate'
     model.save_pretrained(adapter, safe_serialization=True)
     tokenizer.save_pretrained(adapter)
-    result = {'status': 'completed', 'model': config, 'dataset': entry['repo'], 'datasetRevision': entry['revision'], 'dataGeneration': ready['generation'], 'steps': len(train), 'trainingSeconds': training_seconds, 'secondsPerStep': training_seconds/len(train), 'validationExamples': len(validation), 'baselineLoss': baseline, 'candidateLoss': candidate, 'validationLossImproved': candidate < baseline, 'trainingLosses': losses, 'adapter': str(adapter), 'promotion': 'blocked_pending_independent_behavioral_and_subject_evaluation', 'limitations': ['CPU feasibility pilot only; 64 examples and 16 validation examples do not establish legal competence or production readiness.', 'General passage grounding trial, not a trained law specialist.', 'Official test split was not used for training or tuning.']}
+    result = {'status': 'completed', 'model': config, 'dataset': entry['repo'], 'datasetRevision': entry['revision'], 'dataGeneration': ready['generation'], 'round': 2 if round_two else 1, 'learningRate': learning_rate, 'supportedTrainingFraction': 0.75 if round_two else 0.5, 'steps': len(train), 'trainingSeconds': training_seconds, 'secondsPerStep': training_seconds/len(train), 'validationExamples': len(validation), 'baselineLoss': baseline, 'candidateLoss': candidate, 'validationLossImproved': candidate < baseline, 'trainingLosses': losses, 'adapter': str(adapter), 'promotion': 'blocked_pending_independent_behavioral_and_subject_evaluation', 'limitations': ['CPU feasibility pilot only; small training/validation samples do not establish legal competence or production readiness.', 'General passage grounding trial, not a trained law specialist.', 'Round one test outcomes informed round two settings; use a fresh excluded-ID cohort for independent round two evaluation.']}
     atomic_json(root / 'result.json', result)
     progress('completed', result=result)
 

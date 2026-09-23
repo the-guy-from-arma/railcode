@@ -44,11 +44,12 @@ runs actual CPU LoRA training, not just data preparation. It has 16 vCPU, 24 GB 
 (the account rejected 32 GB), a separate persistent volume and a 45-minute process
 deadline. It never runs locally or replaces a fleet model automatically.
 
-The first feasibility trial uses the Apache-2.0 Qwen3-1.7B trainable checkpoint,
-pinned in cpu-pilot.json, with 64 passage-grounding examples and 16 distinct
+The feasibility trials use the Apache-2.0 Qwen3-1.7B trainable checkpoint,
+pinned in cpu-pilot.json, with 64 then 128 passage-grounding examples and 16 distinct
 validation examples. It trains rank-8 query/value adapters, masks prompt tokens,
 rejects truncated samples, uses float32 CPU, and compares token-weighted validation
-loss before/after. Official test data is not used for tuning. A small loss improvement
+loss before/after. The second trial excludes the eight official-test examples
+inspected during the first trial from its fresh evaluation. A small loss improvement
 is not evidence of legal competence. Record timing before considering larger runs.
 
 CPU fine-tuning is supported by Transformers; this avoids a GPU provider but can
@@ -93,3 +94,22 @@ alone do not establish public legal-advice readiness. No automatic promotion exi
 - LegalBench and AdaptLLM law-tasks: evaluation only in our workflow; never training.
 
 These are candidates, not assertions that every source is suitable or current.
+
+## Measured Railway results — 2026-09-23
+
+All five datasets are prepared: 270,289 training, 14,117 validation and 20,940
+official test records. Preparation and CPU training each have a separate 50 GB
+volume. No dataset or model weights were downloaded to the operator's PC.
+
+Trial 1 trained 64 steps in 116.85 seconds but abstained on every evaluation
+question. It was rejected despite lower validation loss. Trial 2 trained 128
+steps in 218.73 seconds, using 75% answerable examples and a lower learning rate.
+On 16 fresh short-passage questions, exact match improved from 12.5% to 37.5%
+and token F1 from 0.303 to 0.464. Answerable exact match was 5/8, but unanswerable
+exact match was only 1/8. Both candidates remain blocked from public deployment.
+These samples establish CPU feasibility, not legal or general-model readiness.
+
+Adapters and detailed evaluation outputs remain on Railway. Authenticated CPU
+`/status` exposes both experiment summaries. Restarts do not rerun training.
+Next experiments require larger frozen holdouts, answerability improvements,
+subject-specific evaluations and explicit latency targets before promotion.
