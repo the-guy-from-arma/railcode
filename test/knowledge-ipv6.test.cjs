@@ -1,0 +1,2 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+test('public IPv6 mirror is allowed while transition and private ranges remain blocked',async()=>{const {publicAddress}=await import('../connection-network.mjs');assert.equal(publicAddress('2001:4978:1000:1499::7'),true);for(const ip of ['2001:0:1234::1','2001:db8::1','2002:7f00:1::','::1','fc00::1','::ffff:127.0.0.1'])assert.equal(publicAddress(ip),false,ip);});

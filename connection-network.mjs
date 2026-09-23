@@ -5,7 +5,7 @@ export const connectionError=(message,status=400)=>Object.assign(Error(message),
 export function publicAddress(ip){
  if(isIP(ip)===4){const [a,b,c]=ip.split('.').map(Number);return !(a===0||a===10||a===127||a>=224||a===169&&b===254||a===172&&b>=16&&b<=31||a===192&&(b===168||b===0||b===2)||a===100&&b>=64&&b<=127||a===198&&(b===18||b===19||b===51&&c===100)||a===203&&b===0&&c===113);}
  // Only global-unicast IPv6; reject transition/translation and documentation ranges.
- if(isIP(ip)===6){const h=ip.toLowerCase();return /^[23][0-9a-f]{3}:/.test(h)&&!/^200[12]:|^2001:(0{0,3}[0-9a-f]{1,2}:|db8:)|^3fff:/.test(h);}
+ if(isIP(ip)===6){const h=ip.toLowerCase();return /^[23][0-9a-f]{3}:/.test(h)&&!/^2002:|^2001:(0{0,3}[0-9a-f]{1,2}:|db8:)|^3fff:/.test(h);}
  return false;
 }
 export function publicURL(value){
