@@ -2,6 +2,7 @@
 import sys,json,sqlite3,re,gzip,bz2,os
 from html.parser import HTMLParser
 from pathlib import Path
+from query import terms, title_candidates
 args=json.loads(sys.stdin.read(8000))
 try:
  import resource
@@ -18,9 +19,6 @@ def plain(s):
  s=re.sub(r'\[\[([^]]+)\]\]',r'\1',s)
  return re.sub(r'\s+',' ',s).strip()
 
-STOP=set('a an the is are was were what who when where why how do does did can could would should tell me about please explain in on at to of and or for with this that it its'.split())
-def terms(query):
- return list(dict.fromkeys(t.lower() for t in re.findall(r'[^\W_]+',query,re.UNICODE) if t.lower() not in STOP))[:16]
 
 class ArticleHTML(HTMLParser):
  def __init__(self):super().__init__(convert_charrefs=True);self.parts=[];self.hidden=0
@@ -52,7 +50,16 @@ def run(a):
   z=Archive(a['path']);out=[]
   keywords=terms(a['query'])
   if not keywords:return []
-  for p in Searcher(z).search(Query().set_query(' OR '.join('"'+t+'"' for t in keywords))).getResults(0,4):
+  paths=[]
+  for title in title_candidates(a['query']):
+   try:
+    entry=z.get_entry_by_title(title)
+    if entry.path not in paths:paths.append(entry.path)
+   except KeyError:pass
+   if len(paths)>=2:break
+  for p in Searcher(z).search(Query().set_query(' OR '.join('"'+t+'"' for t in keywords[:6]))).getResults(0,4):
+   if p not in paths:paths.append(p)
+  for p in paths[:4]:
    e=z.get_entry_by_path(p);item=e.get_item()
    if item.size>1000000: continue
    out.append({'title':e.title,'text':excerpt(bytes(item.content).decode('utf8','replace'),a['query']),'path':p})
