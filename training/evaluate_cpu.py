@@ -88,6 +88,7 @@ def run(root):
                     output = model.generate(input_ids=ids, attention_mask=torch.ones_like(ids), max_new_tokens=48, do_sample=False, pad_token_id=tok.eos_token_id)
                 answer = tok.decode(output[0, ids.shape[1]:], skip_special_tokens=True).strip()
                 rows.append({'id': sample['id'], 'supported': sample['supported'], 'exactMatch': tokens(answer) == tokens(sample['expected']), 'f1': f1(answer, sample['expected']), 'seconds': time.monotonic()-start, 'outputTokens': int(output.shape[1]-ids.shape[1]), 'prediction': answer, 'expected': sample['expected']})
+                atomic_json(root/'generation-progress.json', {'phase': name, 'completed': len(rows), 'total': len(samples)})
         summaries[name] = {'examples': len(rows), 'exactMatch': sum(x['exactMatch'] for x in rows)/len(rows), 'tokenF1': sum(x['f1'] for x in rows)/len(rows), 'meanSeconds': sum(x['seconds'] for x in rows)/len(rows), 'atOutputLimit': sum(x['outputTokens'] == 48 for x in rows)}
         summaries[name]['groups'] = {str(flag): {'examples': per_group, 'exactMatch': sum(r['exactMatch'] for r in rows if r['supported']==flag)/per_group, 'tokenF1': sum(r['f1'] for r in rows if r['supported']==flag)/per_group} for flag in [True,False]}
         durations = [row['seconds'] for row in rows]

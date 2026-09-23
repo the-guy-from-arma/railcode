@@ -33,7 +33,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == '/status':
             status, data = 200, {'experiments': {
                 folder.name: {p.stem: json.loads(p.read_text()) for p in
-                    [folder/name for name in ['state.json','pilot.json','result.json','evaluation.json','review.json']] if p.exists()}
+                    [folder/name for name in ['state.json','pilot.json','result.json','evaluation.json','review.json','generation-progress.json']] if p.exists()}
                 for folder in [root, *sorted(root.parent.glob('cpu-pilot-v[0-9]*'))] if folder.is_dir()
             }}
         else:
