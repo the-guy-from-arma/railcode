@@ -13,6 +13,18 @@ silently retrain or replace any deployed model. `/status` reports this explicitl
 | US law | BillSum | Summarize supplied legislative text | Bills are not necessarily enacted/current law; California holdout remains separate in raw provenance |
 | UK law | Pending source-level review | Summarization, jurisdiction, authority and date | Do not mix US/EU/UK holdings or claim US training covers UK law |
 
+The continuation adds BoolQ (CC BY-SA 3.0) for passage-based yes/no reasoning and
+SmolTalk smol-summarize (Apache-2.0) for supplied-text summaries. Seven prepared
+collections now contain 369,026 train / 19,366 validation / 29,282 held-out records.
+New preparations include a streaming integrity benchmark before READY publication.
+These counts include prepared data, not a claim that all records trained a model.
+
+`experiment_runner.py` supports bounded operator-launched grounding and BoolQ
+experiments on Railway only. It refuses active concurrent jobs and existing run
+directories, holds a process lock, checks disk headroom, and evaluates each trained
+candidate on validation questions. Run configurations and results persist. It has
+no public launch endpoint and never promotes an adapter. See EXPERIMENT-POLICY.md.
+
 `catalog.json` records reviewed source files, immutable revisions, download sizes,
 SHA-256 hashes and licensing. About 280 MB compressed for this first batch;
 a single 50 GB Railway volume has ample preparation headroom. More containers

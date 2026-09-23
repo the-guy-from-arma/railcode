@@ -46,6 +46,12 @@ def convert(row, entry):
         answers = row['answers']['text']
         messages = [{'role': 'user', 'content': 'Answer using only this passage. If it does not supply the answer, say that it is not stated.\nPassage: ' + row['context'] + '\nQuestion: ' + row['question']},
                     {'role': 'assistant', 'content': answers[0] if len(answers) else 'The passage does not state the answer.'}]
+    elif kind == 'boolq':
+        group = row['passage']
+        if not isinstance(row['answer'], bool):
+            raise ValueError('Boolean target required')
+        messages = [{'role': 'user', 'content': 'Answer yes or no based on this passage.\nPassage: ' + row['passage'] + '\nQuestion: ' + row['question']},
+                    {'role': 'assistant', 'content': 'Yes.' if row['answer'] else 'No.'}]
     elif kind == 'billsum':
         group = row['text']
         messages = [{'role': 'user', 'content': 'Summarize this US bill as written. Do not assume it was enacted or remains current law.\n' + row['text']},
@@ -183,6 +189,9 @@ def prepare(entry, root, budget, progress=lambda _: None):
                     out.write(payload + '\n')
                     counts[split] += 1
         report = {'dataset': entry['id'], 'generation': generation, 'pipelineVersion': 2, 'counts': counts, 'downloadBytes': total, 'preparedAt': time.time(), 'status': 'prepared_not_trained', 'limitations': ['Exact prompt/source-group deduplication only; semantic near-duplicate and cross-dataset contamination review still required.', 'Automated credential heuristic is not a complete privacy review.', 'Prepared data is not automatically approved for model promotion.']}
+        atomic_json(dest / 'report.json', report)
+        from audit import audit_generation
+        report['integrityBenchmark'] = audit_generation(dest)
         atomic_json(dest / 'report.json', report)
         atomic_json(folder / 'READY.json', report)
         return report

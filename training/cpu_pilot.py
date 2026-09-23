@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import random
 from pathlib import Path
 import time
 from pipeline import atomic_json, prepare
@@ -26,7 +27,10 @@ def run(root):
             raise TimeoutError('CPU feasibility budget exceeded')
     config = json.loads((Path(__file__).parent / 'cpu-pilot.json').read_text())
     catalog = json.loads((Path(__file__).parent / 'catalog.json').read_text())
-    entry = next(e for e in catalog['datasets'] if e['id'] == 'grounded-answers')
+    dataset_id = os.environ.get('TRAINING_DATASET', 'grounded-answers')
+    if dataset_id not in ('grounded-answers', 'boolean-grounding'):
+        raise ValueError('Dataset has no reviewed training/evaluation profile')
+    entry = next(e for e in catalog['datasets'] if e['id'] == dataset_id)
     progress('preparing_data')
     data = root / 'data'
     data.mkdir(exist_ok=True)
@@ -52,7 +56,8 @@ def run(root):
             for line in stream:
                 row = json.loads(line)
                 messages = row['messages']
-                supported = messages[-1]['content'] != 'The passage does not state the answer.'
+                supported = (messages[-1]['content'] == 'Yes.' if dataset_id == 'boolean-grounding'
+                             else messages[-1]['content'] != 'The passage does not state the answer.')
                 target = int(limit * supported_fraction) if supported else limit - int(limit * supported_fraction)
                 if answerable[supported] >= target:
                     continue
@@ -69,11 +74,16 @@ def run(root):
                     break
         if len(result) != limit:
             raise ValueError('Not enough untruncated, correctly masked examples')
+        random.Random(41).shuffle(result)
         return result
 
     round_two = os.environ.get('PILOT_ROUND') == '2'
-    train = examples('train', 128 if round_two else 64, 0.75 if round_two else 0.5)
-    validation = examples('validation', 16)
+    count = int(os.environ.get('TRAINING_EXAMPLES', 128 if round_two else 64))
+    fraction = float(os.environ.get('ANSWERABLE_FRACTION', 0.75 if round_two else 0.5))
+    if not 32 <= count <= 768 or not 0.25 <= fraction <= 0.8:
+        raise ValueError('Training configuration exceeds reviewed bounds')
+    train = examples('train', count, fraction)
+    validation = examples('validation', 32)
     progress('loading_cpu_model', trainExamples=len(train), validationExamples=len(validation))
     base = AutoModelForCausalLM.from_pretrained(checkpoint, local_files_only=True, trust_remote_code=False, torch_dtype=torch.float32, attn_implementation='eager')
     base.config.use_cache = False
@@ -94,7 +104,9 @@ def run(root):
     progress('baseline_evaluation')
     baseline = evaluate()
     progress('training', baselineLoss=baseline, trainableParameters=sum(p.numel() for p in parameters))
-    learning_rate = 0.00005 if round_two else 0.0002
+    learning_rate = float(os.environ.get('LEARNING_RATE', 0.00005 if round_two else 0.0002))
+    if not 0.000001 <= learning_rate <= 0.0002:
+        raise ValueError('Learning rate outside reviewed bounds')
     optimizer = torch.optim.AdamW(parameters, lr=learning_rate)
     losses = []
     train_start = time.monotonic()
@@ -116,7 +128,9 @@ def run(root):
     adapter = root / 'adapter-candidate'
     model.save_pretrained(adapter, safe_serialization=True)
     tokenizer.save_pretrained(adapter)
-    result = {'status': 'completed', 'model': config, 'dataset': entry['repo'], 'datasetRevision': entry['revision'], 'dataGeneration': ready['generation'], 'round': 2 if round_two else 1, 'learningRate': learning_rate, 'supportedTrainingFraction': 0.75 if round_two else 0.5, 'steps': len(train), 'trainingSeconds': training_seconds, 'secondsPerStep': training_seconds/len(train), 'validationExamples': len(validation), 'baselineLoss': baseline, 'candidateLoss': candidate, 'validationLossImproved': candidate < baseline, 'trainingLosses': losses, 'adapter': str(adapter), 'promotion': 'blocked_pending_independent_behavioral_and_subject_evaluation', 'limitations': ['CPU feasibility pilot only; small training/validation samples do not establish legal competence or production readiness.', 'General passage grounding trial, not a trained law specialist.', 'Round one test outcomes informed round two settings; use a fresh excluded-ID cohort for independent round two evaluation.']}
+    result = {'status': 'completed', 'model': config, 'dataset': entry['repo'], 'datasetRevision': entry['revision'], 'dataGeneration': ready['generation'], 'round': int(os.environ.get('PILOT_ROUND', '1')), 'learningRate': learning_rate, 'supportedTrainingFraction': fraction, 'steps': len(train), 'trainingSeconds': training_seconds, 'secondsPerStep': training_seconds/len(train), 'validationExamples': len(validation), 'baselineLoss': baseline, 'candidateLoss': candidate, 'validationLossImproved': candidate < baseline, 'trainingLosses': losses, 'adapter': str(adapter), 'promotion': 'blocked_pending_independent_behavioral_and_subject_evaluation', 'limitations': ['CPU feasibility pilot only; small training/validation samples do not establish legal competence or production readiness.', 'General passage grounding trial, not a trained law specialist.', 'Earlier outcomes informed experiment settings; use validation for selection and unseen test cohorts for final confirmation.']}
+    result['datasetId'] = dataset_id
+    result['groupMeaning'] = 'yes/no' if dataset_id == 'boolean-grounding' else 'answerable/unanswerable'
     atomic_json(root / 'result.json', result)
     progress('completed', result=result)
 

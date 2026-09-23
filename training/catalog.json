@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "checkedAt": "2026-09-23T13:10:42.344Z",
   "datasets": [
     {
@@ -142,6 +142,62 @@
           "split": "train",
           "publishedSplit": "train",
           "jurisdiction": "US-federal"
+        }
+      ]
+    },
+    {
+      "id": "boolean-grounding",
+      "repo": "google/boolq",
+      "revision": "35b264d03638db9f4ce671b711558bf7ff0f80d5",
+      "format": "boolq",
+      "subject": "grounding",
+      "license": "cc-by-sa-3.0",
+      "licenseSource": "https://huggingface.co/datasets/google/boolq/blob/35b264d03638db9f4ce671b711558bf7ff0f80d5/README.md",
+      "jurisdiction": null,
+      "approvedForPreparation": true,
+      "approvedForPromotion": false,
+      "files": [
+        {
+          "path": "data/train-00000-of-00001.parquet",
+          "bytes": 3685146,
+          "sha256": "4f028e992c0bd4df30b9f056f4946b64f5c23028034ff0ed5ea467d8538cc623",
+          "split": "train",
+          "publishedSplit": "train"
+        },
+        {
+          "path": "data/validation-00000-of-00001.parquet",
+          "bytes": 1257630,
+          "sha256": "52355d11524b4b874a9b9dcc278feb10f672d52c4f4eff9872e695ede59820f8",
+          "split": "test",
+          "publishedSplit": "validation"
+        }
+      ]
+    },
+    {
+      "id": "conversation-summarization",
+      "repo": "HuggingFaceTB/smoltalk",
+      "revision": "5feaf2fd3ffca7c237fc38d1861bc30365d48ffa",
+      "format": "messages",
+      "subject": "conversation",
+      "license": "apache-2.0",
+      "licenseSource": "https://huggingface.co/datasets/HuggingFaceTB/smoltalk/blob/5feaf2fd3ffca7c237fc38d1861bc30365d48ffa/README.md",
+      "jurisdiction": null,
+      "approvedForPreparation": true,
+      "approvedForPromotion": false,
+      "files": [
+        {
+          "path": "data/smol-summarize/test-00000-of-00001.parquet",
+          "bytes": 6232252,
+          "sha256": "df81143c84b7d83e557c70227833ff7df52537ea9ab46656c5fa5053986b7575",
+          "split": "test",
+          "publishedSplit": "test"
+        },
+        {
+          "path": "data/smol-summarize/train-00000-of-00001.parquet",
+          "bytes": 119245090,
+          "sha256": "6fb82c0cb0b6bc4cc484057b035b59d83da8a32cd675379628bc7d295a139229",
+          "split": "train",
+          "publishedSplit": "train"
         }
       ]
     }

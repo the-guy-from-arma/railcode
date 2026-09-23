@@ -4,14 +4,26 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+import sys
 from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location('pipeline', Path(__file__).parents[1] / 'training/pipeline.py')
+sys.path.insert(0, str(Path(__file__).parents[1] / 'training'))
 p = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(p)
 
 
 class TrainingTests(unittest.TestCase):
+    def test_boolean_grounding_keeps_source_group_and_rejects_string_labels(self):
+        row = {'passage': 'Fictional fixture.', 'question': 'A question?', 'answer': True}
+        positive, group = p.convert(row, {'format': 'boolq'})
+        negative, other = p.convert({**row, 'answer': False}, {'format': 'boolq'})
+        self.assertEqual(positive[-1]['content'], 'Yes.')
+        self.assertEqual(negative[-1]['content'], 'No.')
+        self.assertEqual(group, other)
+        with self.assertRaises(ValueError):
+            p.convert({**row, 'answer': 'false'}, {'format': 'boolq'})
+
     def test_download_never_runs_on_pc(self):
         with patch.dict(os.environ, {}, clear=True):
             with self.assertRaisesRegex(RuntimeError, 'Railway'):
@@ -53,6 +65,13 @@ class TrainingTests(unittest.TestCase):
             self.assertEqual(report['counts']['train'] + report['counts']['validation'], 1)
             self.assertEqual(report['status'], 'prepared_not_trained')
             self.assertTrue((root / 'fixture/READY.json').exists())
+            self.assertTrue(report['integrityBenchmark']['passed'])
+            from audit import audit_generation
+            generation = root/'fixture'/report['generation']
+            with (generation/'test.jsonl').open('ab') as stream:
+                stream.write((generation/'test.jsonl').read_bytes())
+            with self.assertRaisesRegex(ValueError, 'count mismatch'):
+                audit_generation(generation)
 
 
 if __name__ == '__main__':
