@@ -1,3 +1,4 @@
+import {AUTO_MODEL,AUTO_LABEL} from './auto-router.mjs';
 import {presentation,validVersion} from './model-presentation.mjs';
 import {validRole} from './operations-store.mjs';
 import {legalPreview} from './legal-models.mjs';
@@ -13,6 +14,7 @@ export async function adminRoute({req,url,send,json,db,user,internal,approved,ca
  if(!internal&&!isAdmin(user))return send(403,{error:'Administrator access required'});
  if(!db)return send(503,{error:'Account database unavailable'});
  const actor=user?.id||'railway-service';
+ const managed=[...approved,{name:AUTO_MODEL,label:AUTO_LABEL}];
  const route=url.pathname.slice('/api/admin/'.length);
  if(req.method==='GET'&&route==='overview')return send(200,{...await db.overview(),runtime:runtime()});
  if(req.method==='GET'&&route==='infrastructure')return send(200,await monitor.snapshot());
@@ -21,10 +23,11 @@ export async function adminRoute({req,url,send,json,db,user,internal,approved,ca
  if(req.method==='GET'&&['requests','conversations'].includes(route)){const page=Math.max(0,Math.min(10000,Math.floor(Number(url.searchParams.get('page'))||0))),search=(url.searchParams.get('search')||'').slice(0,200);const items=await(route==='requests'?db.requestFeed(search,page):db.conversationFeed(search,page));return send(200,{items:items.slice(0,50),page,hasMore:items.length>50});}
  const inspection=route.match(/^(requests|conversations)\/([0-9a-f-]{36})$/);if(req.method==='GET'&&inspection){const item=await db.inspect(inspection[1]==='requests'?'request':'conversation',inspection[2],actor);return send(item?200:404,item||{error:'Not found'});}
  if(req.method==='GET'&&route==='accounts'){const page=Math.max(0,Math.min(10000,Number(url.searchParams.get('page'))||0));const users=await db.adminUsers((url.searchParams.get('search')||'').slice(0,254),Math.floor(page));return send(200,{users:users.slice(0,50).map(publicUser),hasMore:users.length>50,page});}
- if(req.method==='GET'&&route==='models'){const locks=await db.lockedModels(),access=db.modelAccess?await db.modelAccess():new Map(),settings=db.modelPresentation?await db.modelPresentation():new Map();return send(200,{models:approved.map(m=>({name:m.name,...presentation(m,settings),locked:locks.has(m.name)||forcedLocks.has(m.name),environmentLocked:forcedLocks.has(m.name),roles:access.get(m.name)??null}))});}
+ if(req.method==='GET'&&route==='models'){const locks=await db.lockedModels(),access=db.modelAccess?await db.modelAccess():new Map(),settings=db.modelPresentation?await db.modelPresentation():new Map();const training=db.trainingModels?await db.trainingModels():new Set();return send(200,{models:managed.map(m=>({name:m.name,...presentation(m,settings),unavailableForTraining:training.has(m.name),locked:locks.has(m.name)||forcedLocks.has(m.name),environmentLocked:forcedLocks.has(m.name),roles:access.get(m.name)??null}))});}
  if(req.method==='GET'&&route==='audit')return send(200,{events:await db.adminAudit()});
  if(!['POST','DELETE'].includes(req.method))return send(405,{error:'Method not allowed'});
  const input=await json(req,4000);
+ if(req.method==='POST'&&route==='model-training'){if(!managed.some(m=>m.name===input.model)||typeof input.unavailableForTraining!=='boolean')return send(400,{error:'Choose a model and a valid training availability setting.'});await db.setModelTraining(input.model,input.unavailableForTraining,actor);if(input.unavailableForTraining){cancel({model:input.model});if(input.model!==AUTO_MODEL)cancel({model:AUTO_MODEL});}return send(200,{ok:true});}
  if(req.method==='POST'&&route==='roles'){if(!validRole(input.id)||typeof input.label!=='string'||!input.label.trim()||input.label.length>40||!Number.isInteger(input.dailyLimit)||input.dailyLimit<1||input.dailyLimit>100000)return send(400,{error:'Use a role ID, a label, and a daily limit between 1 and 100,000.'});await db.saveRole(input.id,input.label.trim(),input.dailyLimit,actor);return send(200,{ok:true});}
  if(req.method==='POST'&&route==='model-presentation'){if(!approved.some(m=>m.name===input.model)||typeof input.comingSoon!=='boolean'||!validVersion(input.version))return send(400,{error:'Choose a model, Coming soon setting, and version such as 1 or 0.5.'});await db.saveModelPresentation(input.model,input.comingSoon,input.version,actor);if(input.comingSoon)cancel({model:input.model});return send(200,{ok:true});}
  if(req.method==='POST'&&route==='model-access'){const roles=await db.roles();if(!approved.some(m=>m.name===input.model)||(input.roles!==null&&(!Array.isArray(input.roles)||input.roles.length>100||input.roles.some(r=>!roles.some(x=>x.id===r)))))return send(400,{error:'Invalid model or roles'});await db.saveModelAccess(input.model,input.roles===null?null:[...new Set(input.roles)],actor);cancel({model:input.model});return send(200,{ok:true});}

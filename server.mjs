@@ -44,7 +44,7 @@ const monitor=railwayMonitor();
 let authActive=0;
 const runs=chatRuns(),cancel=filter=>runs.cancel(filter);
 async function modelSettings(){return db?await db.modelPresentation():new Map();}
-async function lockedModels(){return new Set([...forcedLocks,...(db?await db.lockedModels():[]),...comingSoonModels(approved,await modelSettings())]);}
+async function lockedModels(){return new Set([...forcedLocks,...(db?await db.lockedModels():[]),...(db?await db.trainingModels():[]),...comingSoonModels(approved,await modelSettings())]);}
 const budget=modelBudget();
 const threads=await cpuThreads();const capacity=Number(process.env.MAX_CONCURRENT_CHATS)||Math.max(2,2*(Object.keys(backends).length+1));console.log('Inference CPU threads:',threads,'gateway concurrency:',capacity);
 async function modelCatalog(user){const settings=await modelSettings();const locks=await lockedModels(),access=db?await db.modelAccess():new Map();return approved.filter(m=>!locks.has(m.name)&&roleCanUse(user,m.name,access)).map(m=>({label:presentation(m,settings).label}));}
@@ -162,7 +162,7 @@ http.createServer(async(req,res)=>{
   if(['/api/install','/api/catalog','/api/backends','/api/download'].includes(url.pathname)&&!admin)return send(403,{error:'Administrator access required'});
   if(req.method==='GET'&&url.pathname==='/api/backends')return send(200,{backends:['local',...Object.keys(backends)]});
   if(req.method==='GET'&&url.pathname==='/api/models'){
-   const {models:all,unavailable}=await inventory.get();const settings=await modelSettings(),scheduled=comingSoonModels(approved,settings);const locks=await lockedModels(),access=db?await db.modelAccess():new Map();const visible=approved.filter(a=>!locks.has(a.name)&&roleCanUse(user,a.name,access)&&all.some(m=>m.name===a.name));return send(200,{comingSoon:approved.filter(a=>scheduled.has(a.name)||legalComingSoon(approved,visible).some(m=>m.name===a.name)).map(a=>({name:a.name,...presentation(a,settings),comingSoon:true})),models:admin?all:visible.map(a=>({name:a.name,...presentation(a,settings),tools:!!a.tools,vision:!!a.vision})),...(!admin&&visible.some(a=>a.auto!==false)?{auto:{name:AUTO_MODEL,label:AUTO_LABEL}}:{}),...(admin?{unavailable}:{})});
+   const {models:all,unavailable}=await inventory.get();const settings=await modelSettings(),scheduled=comingSoonModels(approved,settings);const locks=await lockedModels(),access=db?await db.modelAccess():new Map();const training=db?await db.trainingModels():new Set();const visible=approved.filter(a=>!locks.has(a.name)&&roleCanUse(user,a.name,access)&&all.some(m=>m.name===a.name));return send(200,{unavailableForTraining:[...approved,{name:AUTO_MODEL,label:AUTO_LABEL}].filter(a=>training.has(a.name)).map(a=>({name:a.name,...presentation(a,settings),unavailableForTraining:true})),comingSoon:approved.filter(a=>!training.has(a.name)&&(scheduled.has(a.name)||legalComingSoon(approved,visible).some(m=>m.name===a.name))).map(a=>({name:a.name,...presentation(a,settings),comingSoon:true})),models:admin?all:visible.map(a=>({name:a.name,...presentation(a,settings),tools:!!a.tools,vision:!!a.vision})),...(!admin&&!locks.has(AUTO_MODEL)&&visible.some(a=>a.auto!==false)?{auto:{name:AUTO_MODEL,label:AUTO_LABEL}}:{}),...(admin?{unavailable}:{})});
   }
   if(req.method==='GET'&&url.pathname==='/api/download')return send(200,url.searchParams.get('backend')&&url.searchParams.get('backend')!=='local'?await remote(url.searchParams.get('backend'),'/api/download'):{job:models.status()});
   if(req.method==='GET'&&url.pathname==='/api/catalog'){
@@ -178,6 +178,7 @@ http.createServer(async(req,res)=>{
   if(req.method==='POST'&&url.pathname==='/api/chat/stop'){if(!user)return send(403,{error:'A user account is required'});const input=await json(req,1000);if(input.conversationId){if(typeof input.conversationId!=='string'||! /^[0-9a-f-]{36}$/.test(input.conversationId)||!await db.get(user,input.conversationId))return send(404,{error:'Conversation not found'});runs.cancel({scope:user.id+':'+input.conversationId});}else cancel({user:user.id});return send(200,{ok:true});}
   if(req.method!=='POST'||req.url!=='/api/chat')return send(404,{error:'Not found'});
   const input=await json(req);if(!Array.isArray(input.messages)||input.messages.length>500||input.messages.some(m=>!m||typeof m.content!=='string'))return send(400,{error:'messages required (maximum 500)'});
+  if(db&&(await db.trainingModels()).has(input.model))return send(403,{code:'MODEL_TRAINING_UNAVAILABLE',error:'This model is unavailable for training. Please choose another model.'});
   const chatDisabledReason=approved.find(m=>m.name===input.model)?.chatDisabledReason;
   if(chatDisabledReason)return send(503,{code:'MODEL_PREVIEW_ONLY',error:chatDisabledReason});
   const attachments=await conversationContext(db,user,input);delete input.fileIds;

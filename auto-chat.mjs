@@ -11,6 +11,7 @@ import {memoryContext,addMemories} from './memory.mjs';
 export function autoChat({db,approved,inventory,lockedModels,runs,capacity,fetchResponse,knowledge}) {
   return async ({input,user,session,res,send,attachments=null}) => {
     if(!user||!db)return send(403,{error:'Sign in to use ThunderLink Auto.'});
+    if((await lockedModels()).has(AUTO_MODEL))return send(403,{code:'MODEL_TRAINING_UNAVAILABLE',error:'ThunderLink Auto is temporarily unavailable. Please choose another model.'});
     if(!Array.isArray(input.messages)||!input.messages.length||input.messages.length>500||input.messages.some(m=>!m||!['user','assistant'].includes(m.role)||typeof m.content!=='string'||m.images?.length)||input.messages.at(-1).role!=='user')return send(400,{error:'Send text messages and attach images through the file upload control.'});
     if(input.conversationId&&(typeof input.conversationId!=='string'||!/^[0-9a-f-]{36}$/.test(input.conversationId)||!await db.get(user,input.conversationId)))return send(404,{error:'Conversation not found'});
     const scope=input.conversationId?user.id+':'+input.conversationId:user.id;
