@@ -6,9 +6,30 @@
  const running=t=>t&&['queued','running'].includes(t.state);
  const pane=byId('agent-pane'),list=byId('agent-history'),model=byId('agent-model'),form=byId('agent-form');
  let sourceConversation=null;
+ function modeSlider(select,choices,label){
+  const wrap=document.createElement('div');wrap.className='mode-slider';
+  const trigger=document.createElement('button');trigger.type='button';trigger.className='mode-slider-trigger';trigger.setAttribute('aria-label',label);trigger.setAttribute('aria-expanded','false');
+  const panel=document.createElement('div');panel.className='mode-slider-panel';panel.hidden=true;panel.setAttribute('role','group');panel.setAttribute('aria-label',label+' selector');
+  const heading=document.createElement('strong'),description=document.createElement('small');heading.className='mode-slider-heading';description.className='mode-slider-description';
+  const rail=document.createElement('div');rail.className='mode-slider-rail';const dots=document.createElement('div');dots.className='mode-slider-dots';dots.setAttribute('aria-hidden','true');
+  const range=document.createElement('input');range.type='range';range.min='0';range.max=String(choices.length-1);range.step='1';range.setAttribute('aria-label',label+' slider');
+  const labels=document.createElement('div');labels.className='mode-slider-labels';
+  const descriptions={chat:'Talk through an idea',agent:'Work with approved tools',plan:'Plan before taking action',research:'Explore sources and evidence'};
+  function preview(index){const [value,name]=choices[index];heading.textContent=name;description.textContent=descriptions[value];range.setAttribute('aria-valuetext',name);for(const [i,b]of [...labels.children].entries())b.setAttribute('aria-pressed',String(i===index));}
+  function sync(){const index=Math.max(0,choices.findIndex(c=>c[0]===select.value));range.value=String(index);trigger.textContent=choices[index][1]+' ⌄';preview(index);}
+  function close(focus=false){panel.hidden=true;trigger.setAttribute('aria-expanded','false');if(focus)trigger.focus();}
+  function commit(index){select.value=choices[index][0];sync();close();select.dispatchEvent(new Event('change',{bubbles:true}));}
+  choices.forEach(([value,name],i)=>{dots.append(document.createElement('i'));const button=document.createElement('button');button.type='button';button.textContent=name;button.onclick=()=>commit(i);labels.append(button);});
+  range.oninput=()=>preview(Number(range.value));range.onchange=()=>commit(Number(range.value));
+  trigger.onclick=()=>{const opening=panel.hidden;close();if(opening){sync();panel.hidden=false;trigger.setAttribute('aria-expanded','true');range.focus();}};
+  wrap.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close(true);}});document.addEventListener('pointerdown',e=>{if(!wrap.contains(e.target))close();});document.addEventListener('focusin',e=>{if(!wrap.contains(e.target))close();});
+  select.addEventListener('change',sync);rail.append(dots,range);panel.append(heading,description,rail,labels);wrap.append(trigger,panel);select.after(wrap);select.hidden=true;sync();return{wrap,sync,close};
+ }
  const modeSwitch=document.createElement('select');modeSwitch.setAttribute('aria-label','Conversation mode');modeSwitch.hidden=true;for(const [value,label]of [['chat','Chat'],['agent','Agent'],['plan','Plan'],['research','Research']])modeSwitch.add(new Option(label,value));byId('model-trigger').parentElement.before(modeSwitch);
+ const conversationSlider=modeSlider(modeSwitch,[['chat','Chat'],['agent','Agent'],['plan','Plan'],['research','Research']],'Conversation mode');conversationSlider.wrap.hidden=true;
  const taskMode=document.createElement('select');taskMode.setAttribute('aria-label','Task mode');for(const [value,label]of [['agent','Agent'],['plan','Plan only'],['research','Research']])taskMode.add(new Option(label,value));form.querySelector('.agent-options').prepend(taskMode);taskMode.onchange=()=>{controls();notice(taskMode.value==='plan'?'Plan only: no connected tools will run. Review the result before choosing execution.':'Choose connections and start your task.');};
- modeSwitch.onchange=async()=>{if(!allowed()||modeSwitch.value==='chat')return;if(current&&[...jobs.keys()].some(c=>c.id===current.id)){modeSwitch.value='chat';return status('Wait for this chat response before switching modes.');}taskMode.value=modeSwitch.value;sourceConversation=current?.id||null;byId('agent-prompt').value=byId('prompt').value;await open();if(sourceConversation)notice('Continuing with the recent saved messages from this chat.');};
+ const taskSlider=modeSlider(taskMode,[['agent','Agent'],['plan','Plan'],['research','Research']],'Task mode');
+ modeSwitch.onchange=async()=>{if(!allowed()||modeSwitch.value==='chat')return;if(current&&[...jobs.keys()].some(c=>c.id===current.id)){modeSwitch.value='chat';conversationSlider.sync();return status('Wait for this chat response before switching modes.');}taskMode.value=modeSwitch.value;taskSlider.sync();sourceConversation=current?.id||null;byId('agent-prompt').value=byId('prompt').value;await open();if(sourceConversation)notice('Continuing with the recent saved messages from this chat.');};
  const presets=document.createElement('select');presets.setAttribute('aria-label','Saved agent');const presetWrap=document.createElement('div');presetWrap.className='agent-presets';presetWrap.append(document.createTextNode('Agent'),presets);form.prepend(presetWrap);
  const text=(tag,value,className)=>{const n=document.createElement(tag);n.textContent=value;if(className)n.className=className;return n;};
  const notice=value=>byId('agent-status').textContent=value;
@@ -64,14 +85,14 @@
    applyPreset();draw();
   }catch(e){if(token===epoch&&active)notice(e.message);}finally{loading=false;}
  }
- function leave(){active=false;modeSwitch.value='chat';pane.hidden=true;document.body.classList.remove('agent-mode');byId('agent-open').setAttribute('aria-pressed','false');if(location.pathname==='/agents')history.replaceState(null,'','/');historyList();}
+ function leave(){active=false;modeSwitch.value='chat';conversationSlider.sync();conversationSlider.close();taskSlider.close();pane.hidden=true;document.body.classList.remove('agent-mode');byId('agent-open').setAttribute('aria-pressed','false');if(location.pathname==='/agents')history.replaceState(null,'','/');historyList();}
  async function open(id=null){
   if(!allowed())return;if(window.thunderVoiceSubmitting||byId('voice-dialog').open)return status('End your voice conversation before opening Agent Mode.');
   active=true;selected=id;lastRender='';pane.hidden=false;document.body.classList.add('agent-mode');byId('agent-open').setAttribute('aria-pressed','true');history.replaceState(null,'','/agents');notice('Loading your tasks…');draw();byId('drawer-close').click();await refresh();
  }
  window.ThunderAgents={leave,open,refresh,sync(){
   window.ThunderConnections?.sync();
-  modeSwitch.hidden=!allowed();byId('agent-open').hidden=!allowed();const accessKey=(user?.id||'')+':'+allowed();if(owner===accessKey)return;const requested=location.pathname==='/agents';owner=accessKey;epoch++;window.ThunderLibrary?.reset();snapshot=null;selected=null;sourceConversation=null;lastRender='';byId('agent-prompt').value='';presets.replaceChildren();byId('agent-connections').replaceChildren();delete byId('agent-connections').dataset.signature;model.replaceChildren();leave();if(allowed()){void refresh();if(requested)void open();}
+  conversationSlider.wrap.hidden=!allowed();byId('agent-open').hidden=!allowed();const accessKey=(user?.id||'')+':'+allowed();if(owner===accessKey)return;const requested=location.pathname==='/agents';owner=accessKey;epoch++;window.ThunderLibrary?.reset();snapshot=null;selected=null;sourceConversation=null;lastRender='';byId('agent-prompt').value='';presets.replaceChildren();byId('agent-connections').replaceChildren();delete byId('agent-connections').dataset.signature;model.replaceChildren();leave();if(allowed()){void refresh();if(requested)void open();}
  }};
  byId('agent-navigation').onclick=()=>byId('drawer-toggle').click();
  byId('agent-open').onclick=()=>{sourceConversation=null;return open();};byId('agent-new').onclick=()=>{sourceConversation=null;return open();};byId('agent-back').onclick=()=>{leave();render();};
