@@ -39,3 +39,6 @@ by the SQuAD-only experiment. Do not imply all collected data trained all models
 Stop a run on nonfinite loss, memory failure, corrupt data or timeout. Investigate
 the cause before retrying. Keep iteration bounded and evidence-driven; downloading
 more collections is not a substitute for correcting a failed objective or evaluator.
+Do not repeat an identical experiment hoping for improvement. Record the changed
+data selection, objective or hyperparameters and the failure it addresses. Fresh
+adapters are separate candidates, not cumulative training of the live fleet.

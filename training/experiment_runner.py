@@ -10,7 +10,7 @@ import time
 from pipeline import atomic_json
 
 PROFILES = {
-    'grounding-balanced': {'TRAINING_DATASET': 'grounded-answers', 'TRAINING_EXAMPLES': '384'},
+    'grounding-expanded': {'TRAINING_DATASET': 'grounded-answers', 'TRAINING_EXAMPLES': '768'},
     'boolean-grounding': {'TRAINING_DATASET': 'boolean-grounding', 'TRAINING_EXAMPLES': '256'},
 }
 
