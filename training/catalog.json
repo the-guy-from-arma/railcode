@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "checkedAt": "2026-09-23T13:10:42.344Z",
   "datasets": [
     {
@@ -18,13 +18,15 @@
           "path": "data/smol-constraints/test-00000-of-00001.parquet",
           "bytes": 886974,
           "sha256": "318f76c556e1d25acbaf777d923c91494e2aa70f3cd96207e029648e7c8bee4c",
-          "split": "test"
+          "split": "test",
+          "publishedSplit": "test"
         },
         {
           "path": "data/smol-constraints/train-00000-of-00001.parquet",
           "bytes": 16862908,
           "sha256": "3369eaff911d3511ee21561a3b8607e1acfd773a6ade80f4759490ffdcce7ba4",
-          "split": "train"
+          "split": "train",
+          "publishedSplit": "train"
         }
       ]
     },
@@ -44,13 +46,15 @@
           "path": "data/smol-rewrite/test-00000-of-00001.parquet",
           "bytes": 2060209,
           "sha256": "cd4d8b1f0bb56c7a0a3ada2a02529fc77b7a2c623b4aae69a1900892659bc232",
-          "split": "test"
+          "split": "test",
+          "publishedSplit": "test"
         },
         {
           "path": "data/smol-rewrite/train-00000-of-00001.parquet",
           "bytes": 38927074,
           "sha256": "12c7df2f0ec53fa35c329c1d10243cbb744bb04b6c52823db8e464835747ccba",
-          "split": "train"
+          "split": "train",
+          "publishedSplit": "train"
         }
       ]
     },
@@ -70,7 +74,8 @@
           "path": "data/train-00000-of-00001.parquet",
           "bytes": 90128158,
           "sha256": "7bd6092e9940aedebe31f7049c460ba1549a920de5cb4b9bb36b0093cd51fc93",
-          "split": "train"
+          "split": "train",
+          "publishedSplit": "train"
         }
       ]
     },
@@ -90,13 +95,15 @@
           "path": "squad_v2/train-00000-of-00001.parquet",
           "bytes": 16369982,
           "sha256": "f6da32ffb482ff463ad056477740d1bb284b96a45db3a08bee6a225ca6abf291",
-          "split": "train"
+          "split": "train",
+          "publishedSplit": "train"
         },
         {
           "path": "squad_v2/validation-00000-of-00001.parquet",
           "bytes": 1350511,
           "sha256": "0560174ab095c5ac0a8c8dc8da05f1625453c45a77e4ce9cabc6947ddfdd24cb",
-          "split": "test"
+          "split": "test",
+          "publishedSplit": "validation"
         }
       ]
     },
@@ -116,19 +123,25 @@
           "path": "data/ca_test-00000-of-00001.parquet",
           "bytes": 6121191,
           "sha256": "fadc965dcd2c8ec7a3031ee191f58c0d6e2a5cbec1c0feaa9b547607002869eb",
-          "split": "test"
+          "split": "test",
+          "publishedSplit": "ca_test",
+          "jurisdiction": "US-CA"
         },
         {
           "path": "data/test-00000-of-00001.parquet",
           "bytes": 15797079,
           "sha256": "2733cb656a2a6fbff0fc012ca50bbf159615ff6451c0adb229884bbd474780b3",
-          "split": "test"
+          "split": "test",
+          "publishedSplit": "test",
+          "jurisdiction": "US-federal"
         },
         {
           "path": "data/train-00000-of-00001.parquet",
           "bytes": 91811112,
           "sha256": "7ca4e515ad7502ef579a055c2d64e6dfa0d64200017c15bca00f323a34cd2ae3",
-          "split": "train"
+          "split": "train",
+          "publishedSplit": "train",
+          "jurisdiction": "US-federal"
         }
       ]
     }

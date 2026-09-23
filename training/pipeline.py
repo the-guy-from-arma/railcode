@@ -168,7 +168,7 @@ def prepare(entry, root, budget, progress=lambda _: None):
                     if split != 'test' and db.execute('SELECT 1 FROM records WHERE grouping=? AND split=? LIMIT 1', (group, 'test')).fetchone():
                         counts['heldoutOverlap'] += 1
                         continue
-                    payload = json.dumps({'messages': messages, 'group': group, 'subject': entry['subject'], 'jurisdiction': entry.get('jurisdiction'), 'dataset': entry['repo'], 'revision': entry['revision'], 'license': entry['license'], 'split': split}, ensure_ascii=False)
+                    payload = json.dumps({'messages': messages, 'group': group, 'subject': entry['subject'], 'jurisdiction': f.get('jurisdiction', entry.get('jurisdiction')), 'dataset': entry['repo'], 'revision': entry['revision'], 'sourceFile': f['path'], 'publishedSplit': f.get('publishedSplit', f['split']), 'license': entry['license'], 'split': split}, ensure_ascii=False)
                     written += len(payload.encode('utf8'))
                     if written > output_limit:
                         raise ValueError('Expanded dataset exceeds budget')
@@ -182,7 +182,7 @@ def prepare(entry, root, budget, progress=lambda _: None):
                 for (payload,) in db.execute('SELECT payload FROM records WHERE split=? ORDER BY prompt', (split,)):
                     out.write(payload + '\n')
                     counts[split] += 1
-        report = {'dataset': entry['id'], 'generation': generation, 'counts': counts, 'downloadBytes': total, 'preparedAt': time.time(), 'status': 'prepared_not_trained', 'limitations': ['Exact prompt/source-group deduplication only; semantic near-duplicate and cross-dataset contamination review still required.', 'Automated credential heuristic is not a complete privacy review.', 'Prepared data is not automatically approved for model promotion.']}
+        report = {'dataset': entry['id'], 'generation': generation, 'pipelineVersion': 2, 'counts': counts, 'downloadBytes': total, 'preparedAt': time.time(), 'status': 'prepared_not_trained', 'limitations': ['Exact prompt/source-group deduplication only; semantic near-duplicate and cross-dataset contamination review still required.', 'Automated credential heuristic is not a complete privacy review.', 'Prepared data is not automatically approved for model promotion.']}
         atomic_json(dest / 'report.json', report)
         atomic_json(folder / 'READY.json', report)
         return report
