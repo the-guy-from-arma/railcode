@@ -36,7 +36,9 @@ def excerpt(markup,query):
  for offset in range(0,len(text),1000):
   window=set(re.findall(r'[^\W_]+',text[offset:offset+1800].lower(),re.UNICODE));value=sum(w in window for w in words)
   if value>score:score=value;best=offset
- return ('… ' if best else '')+text[best:best+1800]
+ # Retain the article's introductory definition as well as the matching
+ # passage. Keyword-heavy later sections can otherwise erase essential context.
+ return text[:900]+' … '+text[best:best+897] if best>=900 else text[:1800]
 
 def run(a):
  if a['op']=='zim-check':
@@ -97,3 +99,4 @@ def run(a):
 try: print(json.dumps(run(args),ensure_ascii=False))
 except Exception as e:
  print(json.dumps({'error':str(e)[:300]}));sys.exit(1)
+
