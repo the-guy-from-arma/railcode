@@ -16,7 +16,8 @@ PROFILES = {
 
 
 def validate(identifier, profile):
-    if not re.fullmatch(r'cpu-pilot-v[4-9][0-9]*', identifier) or profile not in PROFILES:
+    match = re.fullmatch(r'cpu-pilot-v([1-9][0-9]{0,2})', identifier)
+    if not match or int(match.group(1)) < 4 or profile not in PROFILES:
         raise ValueError('Invalid experiment identifier or unreviewed profile')
 
 

@@ -15,6 +15,7 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate('cpu-pilot-v4', 'arbitrary-dataset')
         validate('cpu-pilot-v4', 'boolean-grounding')
+        validate('cpu-pilot-v10', 'grounding-expanded')
 
     def test_local_execution_forbidden(self):
         with patch.dict(os.environ, {}, clear=True):
