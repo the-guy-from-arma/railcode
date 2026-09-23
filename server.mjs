@@ -11,6 +11,8 @@ import {modelInventory} from './model-inventory.mjs';
 import {autoChat} from './auto-chat.mjs';
 import {validateProfile,personalize} from './profile.mjs';
 import {connectionsAPI} from './connections-api.mjs';
+import {developerAccessRoute} from './developer-access.mjs';
+import {workspaceLibraryRoute} from './workspace-library.mjs';
 import {agentService} from './agent-service.mjs';
 import {codeGateway} from './code-gateway.mjs';
 import {identityMessages,IDENTITY_MARKER} from './identity.mjs';
@@ -57,10 +59,10 @@ const auto=autoChat({knowledge,db,approved,inventory,lockedModels,runs,capacity,
 }});
 const guest=guestGateway({knowledge,db,key,approved,backends,backendKeys,runs,capacity,lockedModels,hash:digest});
 const personal=connectionsAPI({db,encryptionKey:process.env.CONNECTIONS_ENCRYPTION_KEY||createHash('sha256').update('thunderlink-connections-root:'+key).digest('hex'),origin:'https://ai.thunderlink.online'});
-async function inferAgent(model,{messages,tools,signal},owner,scope='agent:'+owner.id){
+async function inferAgent(model,{messages,tools,signal,referenceContextProvided=false},owner,scope='agent:'+owner.id){
  if(runs.size>=capacity)throw Object.assign(Error('Inference capacity reached'),{status:429});
  if(runs.has(scope))throw Object.assign(Error('An inference is already running'),{status:409});
- const run=runs.start(owner.id,model,scope),meter=usageMeter(),started=Date.now();let requestId;messages=normalizeModelMessages(addKnowledge(messages,await knowledge.context(messages)));signal=AbortSignal.any([signal,run.controller.signal]);try{
+ const run=runs.start(owner.id,model,scope),meter=usageMeter(),started=Date.now();let requestId;messages=normalizeModelMessages(addKnowledge(messages,referenceContextProvided?[]:await knowledge.context(messages)));signal=AbortSignal.any([signal,run.controller.signal]);try{
   if(!await db.consumeChat(owner,await db.roleLimit(owner)))throw Object.assign(Error('Daily request limit reached'),{status:429});
   requestId=await db.beginRequest(owner,{model,messages});
   let result;
@@ -69,12 +71,14 @@ async function inferAgent(model,{messages,tools,signal},owner,scope='agent:'+own
   meter.event(result);return result;
  }catch(e){meter.event({error:true});throw e;}finally{run.release();if(requestId)await db.finishRequest(requestId,{...meter.result(signal.aborted),durationMs:Date.now()-started});}
 }
-const agents=agentService({db,approved,lockedModels,modelCatalog,personal,infer:inferAgent});
+const accessRoute=developerAccessRoute({db,knowledge});
+const libraryRoute=workspaceLibraryRoute({db});
+const agents=agentService({db,approved,lockedModels,modelCatalog,personal,knowledge,infer:inferAgent});
 const coding=codeGateway({db,approved,inventory,lockedModels,infer:inferAgent});
 const releases=codeReleases(process.env.RELEASE_DIR||'/data/releases');
 async function json(req,max=2000000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw Object.assign(Error('Request too large'),{status:413});}try{return JSON.parse(body);}catch{throw Object.assign(Error('Invalid JSON'),{status:400});}}
 async function remote(backend,route,body,signal){if(!Object.hasOwn(backends,backend))throw Error('Unknown model server');const r=await fetch(backends[backend]+route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+(backendKeys[backend]||key),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:signal||AbortSignal.timeout(15000)});const v=await r.json();if(!r.ok)throw Error(v.error||'Model server unavailable');return v;}
-const assets={'/research.js':['ui/research.js','text/javascript'],'/code-release.js':['ui/code-release.js','text/javascript'],'/connections.js':['ui/connections.js','text/javascript'],'/connections.css':['ui/connections.css','text/css'],'/agents':['ui/index.html','text/html'],'/agent-mode.js':['ui/agent-mode.js','text/javascript'],'/agent-mode.css':['ui/agent-mode.css','text/css'],'/memory.js':['ui/memory.js','text/javascript'],'/files.js':['ui/files.js','text/javascript'],'/files.css':['ui/files.css','text/css'],'/settings':['ui/index.html','text/html'],'/settings.js':['ui/settings.js','text/javascript'],'/settings.css':['ui/settings.css','text/css'],'/activity.js':['ui/activity.js','text/javascript'],'/activity.css':['ui/activity.css','text/css'],'/voice.js':['ui/voice.js','text/javascript'],'/voice.css':['ui/voice.css','text/css'],'/audio-capture.js':['ui/audio-capture.js','text/javascript'],'/development.js':['ui/development.js','text/javascript'],'/composer.css':['ui/composer.css','text/css'],'/composer.js':['ui/composer.js','text/javascript'],'/mobile.css':['ui/mobile.css','text/css'],'/mobile.js':['ui/mobile.js','text/javascript'],'/pwa.js':['ui/pwa.js','text/javascript'],'/sw.js':['ui/sw.js','text/javascript'],'/manifest.webmanifest':['ui/manifest.webmanifest','application/manifest+json'],'/offline.html':['ui/offline.html','text/html'],'/icon-192.png':['ui/icon-192.png','image/png'],'/icon-512.png':['ui/icon-512.png','image/png'],'/dashboard.js':['ui/dashboard.js','text/javascript'],'/usage.js':['ui/usage.js','text/javascript'],'/admin':['ui/admin.html','text/html'],'/admin.js':['ui/admin.js','text/javascript'],'/admin.css':['ui/admin.css','text/css'],'/account-reset.js':['ui/account-reset.js','text/javascript'],'/tb-emblem.svg':['ui/tb-emblem.svg','image/svg+xml'],'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/stream.js':['ui/stream.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
+const assets={'/workspace-library.js':['ui/workspace-library.js','text/javascript'],'/research.js':['ui/research.js','text/javascript'],'/code-release.js':['ui/code-release.js','text/javascript'],'/connections.js':['ui/connections.js','text/javascript'],'/connections.css':['ui/connections.css','text/css'],'/agents':['ui/index.html','text/html'],'/agent-mode.js':['ui/agent-mode.js','text/javascript'],'/agent-mode.css':['ui/agent-mode.css','text/css'],'/memory.js':['ui/memory.js','text/javascript'],'/files.js':['ui/files.js','text/javascript'],'/files.css':['ui/files.css','text/css'],'/settings':['ui/index.html','text/html'],'/settings.js':['ui/settings.js','text/javascript'],'/settings.css':['ui/settings.css','text/css'],'/activity.js':['ui/activity.js','text/javascript'],'/activity.css':['ui/activity.css','text/css'],'/voice.js':['ui/voice.js','text/javascript'],'/voice.css':['ui/voice.css','text/css'],'/audio-capture.js':['ui/audio-capture.js','text/javascript'],'/development.js':['ui/development.js','text/javascript'],'/composer.css':['ui/composer.css','text/css'],'/composer.js':['ui/composer.js','text/javascript'],'/mobile.css':['ui/mobile.css','text/css'],'/mobile.js':['ui/mobile.js','text/javascript'],'/pwa.js':['ui/pwa.js','text/javascript'],'/sw.js':['ui/sw.js','text/javascript'],'/manifest.webmanifest':['ui/manifest.webmanifest','application/manifest+json'],'/offline.html':['ui/offline.html','text/html'],'/icon-192.png':['ui/icon-192.png','image/png'],'/icon-512.png':['ui/icon-512.png','image/png'],'/dashboard.js':['ui/dashboard.js','text/javascript'],'/usage.js':['ui/usage.js','text/javascript'],'/admin':['ui/admin.html','text/html'],'/admin.js':['ui/admin.js','text/javascript'],'/admin.css':['ui/admin.css','text/css'],'/account-reset.js':['ui/account-reset.js','text/javascript'],'/tb-emblem.svg':['ui/tb-emblem.svg','image/svg+xml'],'/':['ui/index.html','text/html'],'/app.js':['ui/app.js','text/javascript'],'/stream.js':['ui/stream.js','text/javascript'],'/style.css':['ui/style.css','text/css']};
 
 http.createServer(async(req,res)=>{
  const send=(code,v)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(v));};
@@ -125,6 +129,7 @@ http.createServer(async(req,res)=>{
   const user=admin?null:await db?.user(session);
   if(url.pathname==='/api/admin/code-release'||url.pathname==='/api/code-release'||url.pathname.startsWith('/api/code-release/'))return await releases.route({req,res,url,user:publicUser(user),internal:admin,send});
   if(!admin&&!user&&url.pathname.startsWith('/api/guest'))return await guest({req,res,url,send,json});
+  if(url.pathname.startsWith('/api/developer/'))return await accessRoute({req,url,send});
   if(!admin&&!user)return send(401,{error:'Sign in to your free ThunderLink AI account.'});
   if(url.pathname==='/api/files'||url.pathname.startsWith('/api/files/'))return await files({req,res,url,user,session,send});
   if(url.pathname==='/api/memory'||url.pathname.startsWith('/api/memory/'))return await memoryRoute({req,url,user,db,json,send});
@@ -135,6 +140,7 @@ http.createServer(async(req,res)=>{
    if(req.method==='PUT'){const profile=validateProfile(await json(req,12000));profile.connections=[];return send(200,{profile:await db.saveProfile(user,profile)});}
    return send(405,{error:'Method not allowed'});
   }
+  if(url.pathname==='/api/workspace')return await libraryRoute({req,user,json,send});
   if(url.pathname.startsWith('/api/agents'))return await agents({req,url,user,send,json});
   if(url.pathname.startsWith('/api/code/'))return await coding({req,res,url,user,session,send,json});
   if(url.pathname.startsWith('/api/voice/'))return await voice({req,res,url,user,send});

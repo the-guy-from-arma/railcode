@@ -1,3 +1,5 @@
+import {developerAccessStore} from './developer-access.mjs';
+import {workspaceLibraryStore} from './workspace-library.mjs';
 import {fileStore} from './file-store.mjs';
 import {memoryStore} from './memory-store.mjs';
 import {defaultProfile} from './profile.mjs';
@@ -27,6 +29,8 @@ export async function accounts(connectionString){
  const operations=await operationsStore(pool);
  const agents=await agentStore(pool);
  const connections=await connectionStore(pool);
+ const library=await workspaceLibraryStore(pool);
+ const accessKeys=await developerAccessStore(pool);
  const files=await fileStore(pool);
  const memory=await memoryStore(pool);
  await pool.query("CREATE TABLE IF NOT EXISTS user_profiles(user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,settings JSONB NOT NULL DEFAULT '{}')");
@@ -45,7 +49,7 @@ export async function accounts(connectionString){
     return '0.0.'+String(number).padStart(4,'0');
    }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   },
-  ...agents,...connections,
+  ...agents,...connections,...library,...accessKeys,
   ...files,
   ...memory,
   async profile(user){return {...defaultProfile(),...(await pool.query('SELECT settings FROM user_profiles WHERE user_id=$1',[user.id])).rows[0]?.settings};},

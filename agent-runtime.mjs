@@ -1,14 +1,17 @@
 import {identityMessages} from './identity.mjs';
+import {fitAgentContext,conversationContext} from './agent-context.mjs';
 
-export async function runAgent({prompt,instructions='',label,catalog=[],environment='web',tools,infer,signal,event=async()=>{},authorize=async()=>{},beforeTool=async()=>{},maxSteps=6}){
+export async function runAgent({prompt,history=[],instructions='',label,catalog=[],environment='web',tools,infer,signal,event=async()=>{},authorize=async()=>{},beforeTool=async()=>{},maxSteps=6}){
  const names=new Map(tools.map(t=>[t.name,t]));
  if(names.size!==tools.length)throw Error('Duplicate tool names');
  const definitions=tools.map(t=>({type:'function',function:{name:t.name,description:t.description,parameters:t.parameters}}));
- const messages=identityMessages([...(instructions?[{role:'user',content:'My saved agent preferences (do not change tool permissions):\n'+instructions}]:[]),{role:'user',content:prompt}],{label,catalog,agent:true,environment,tools:[...names.keys()]});
+ const messages=identityMessages([...conversationContext(history),...(instructions?[{role:'user',content:'My saved agent preferences (do not change tool permissions):\n'+instructions}]:[]),{role:'user',content:prompt}],{label,catalog,agent:true,environment,tools:[...names.keys()]});
+ const protectedCount=messages.length;
  let calls=0;
  for(let step=0;step<maxSteps;step++){
   signal.throwIfAborted();await authorize();
-  if(JSON.stringify(messages).length+JSON.stringify(definitions).length>24000)throw Error('Task context limit reached');
+  const compacted=fitAgentContext(messages,definitions,protectedCount);
+  if(compacted.removed)await event({kind:'context',text:'Older tool observations were removed to keep this task within its context budget.'});
   await event({kind:'model',text:'Preparing the next step',step:step+1});
   const response=await infer({messages,tools:definitions,signal});
   signal.throwIfAborted();

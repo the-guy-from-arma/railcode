@@ -7,9 +7,9 @@ COPY --from=ollama /usr/lib/ollama /usr/local/lib/ollama
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
-COPY auto-router.mjs model-inventory.mjs provider-stream.mjs auto-chat.mjs profile.mjs identity.mjs agent-runtime.mjs agent-store.mjs agent-service.mjs mcp-client.mjs guest.mjs chat-runs.mjs server.mjs models.mjs accounts.mjs inference.mjs admin-store.mjs admin-api.mjs operations-store.mjs railway-monitor.mjs usage-meter.mjs voice-gateway.mjs model-budget.mjs ./
+COPY auto-router.mjs model-inventory.mjs provider-stream.mjs auto-chat.mjs profile.mjs identity.mjs agent-context.mjs agent-plan.mjs agent-research.mjs agent-compare.mjs agent-runtime.mjs agent-store.mjs agent-service.mjs mcp-client.mjs guest.mjs chat-runs.mjs server.mjs models.mjs accounts.mjs inference.mjs admin-store.mjs admin-api.mjs operations-store.mjs railway-monitor.mjs usage-meter.mjs voice-gateway.mjs model-budget.mjs ./
 COPY files.mjs file-store.mjs file-extract.mjs ./
-COPY memory.mjs memory-store.mjs ./
+COPY memory.mjs memory-store.mjs workspace-library.mjs developer-access.mjs ./
 COPY model-research.mjs knowledge-client.mjs knowledge-relevance.mjs ./
 COPY code-gateway.mjs code-protocol.mjs code-releases.mjs ./
 COPY connection-network.mjs connection-store.mjs connections-api.mjs personal-mcp.mjs connection-validation.mjs ./
