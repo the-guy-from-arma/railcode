@@ -4,9 +4,11 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+import sys
 from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location('pipeline', Path(__file__).parents[1] / 'training/pipeline.py')
+sys.path.insert(0, str(Path(__file__).parents[1] / 'training'))
 p = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(p)
 
