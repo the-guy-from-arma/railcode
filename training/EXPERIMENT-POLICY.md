@@ -42,3 +42,8 @@ more collections is not a substitute for correcting a failed objective or evalua
 Do not repeat an identical experiment hoping for improvement. Record the changed
 data selection, objective or hyperparameters and the failure it addresses. Fresh
 adapters are separate candidates, not cumulative training of the live fleet.
+
+Separate response format from answer correctness. Round 4 BoolQ improved strict
+yes/no format scores but not label accuracy when explanations were allowed.
+For BoolQ, require label-accuracy non-regression in addition to format metrics;
+report ambiguous/unclassified outputs. Do not call formatting gains reasoning gains.

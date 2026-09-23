@@ -13,6 +13,7 @@ import re
 import time
 import statistics
 from pipeline import atomic_json
+from grading import boolean_summary
 
 
 def tokens(text):
@@ -103,6 +104,10 @@ def run(root):
     report['dataSha256'] = report.pop('officialTestSha256')
     report['datasetId'] = dataset_id
     report['groupMeaning'] = 'yes/no' if dataset_id == 'boolean-grounding' else 'answerable/unanswerable'
+    if dataset_id == 'boolean-grounding':
+        report['labelScoring'] = {group['model']: boolean_summary(group['rows']) for group in details}
+        report['noLabelAccuracyRegression'] = report['labelScoring']['candidate']['accuracy'] >= report['labelScoring']['baseline']['accuracy']
+        report['limitations'].append('Exact match measures strict yes/no format; labelScoring separately accepts an initial yes/no followed by explanation. Neither is a legal competency test.')
     report['purpose'] = 'development_selection' if split == 'validation' else 'heldout_test'
     atomic_json(root/'evaluation.json', report)
     print(json.dumps(report), flush=True)
