@@ -7,7 +7,8 @@ try:
  import resource
  # ZIM maps archive/index files. Virtual address space is not resident RAM;
  # resident usage is constrained separately by the container memory limit.
- memory=(32*1024**3 if args.get('op','').startswith('zim-') else 768*1024**2)
+ # Leave room for the full English archive plus its mapped search index.
+ memory=(96*1024**3 if args.get('op','').startswith('zim-') else 768*1024**2)
  resource.setrlimit(resource.RLIMIT_AS,(memory,memory))
 except ImportError: pass
 
