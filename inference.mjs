@@ -16,7 +16,19 @@ export function normalizeModelMessages(messages){
  }
  return result;
 }
-export async function cpuThreads(){let budget=Math.min(8,availableParallelism());try{const [quota,period]=(await readFile('/sys/fs/cgroup/cpu.max','utf8')).trim().split(' ');if(quota!=='max')budget=Math.min(budget,Math.max(1,Math.floor(Number(quota)/Number(period))));}catch{}return Math.max(1,Math.min(budget,Number(process.env.MODEL_THREADS)||budget));}
+export function cpuThreadBudget(parallelism,configured,quotaText=''){
+ const requested=Number(configured),host=Number(parallelism);
+ let budget=Math.min(Number.isFinite(host)&&host>=1?Math.floor(host):1,
+  Number.isFinite(requested)&&requested>=1?Math.floor(requested):8);
+ const [quota,period]=quotaText.trim().split(/\s+/).map(Number);
+ if(Number.isFinite(quota)&&quota>0&&Number.isFinite(period)&&period>0)
+  budget=Math.min(budget,Math.max(1,Math.floor(quota/period)));
+ return Math.max(1,budget);
+}
+export async function cpuThreads(){
+ let quota='';try{quota=await readFile('/sys/fs/cgroup/cpu.max','utf8');}catch{}
+ return cpuThreadBudget(availableParallelism(),process.env.MODEL_THREADS,quota);
+}
 export async function streamResponse(res,fetchResponse,signal,meter){
  res.writeHead(200,{'Content-Type':'application/x-ndjson','Cache-Control':'no-cache, no-transform','X-Accel-Buffering':'no'});res.flushHeaders();
  const start=Date.now();let received=false;

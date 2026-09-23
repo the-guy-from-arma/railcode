@@ -1,0 +1,386 @@
+{
+  "checkedAt": "2026-09-23T22:12:29.655Z",
+  "railwayOnly": true,
+  "autoPublish": false,
+  "perContainer": {
+    "vCPUs": 24,
+    "memoryBytes": 24000000000
+  },
+  "models": [
+    {
+      "id": "qwen38-27b",
+      "name": "Qwen3.8-27B",
+      "repo": "unsloth/Qwen3.8-27B-GGUF",
+      "revision": "4ca720788d1e01f1bff70c033e0d0028fd02e502",
+      "selection": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+      "status": "candidate",
+      "files": [
+        {
+          "file": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+          "bytes": 16464440224,
+          "sha256": "322e194ff79741c7baa497c240f677f54b201b0efab44ca8e50f122b39123482"
+        }
+      ],
+      "weightBytes": 16464440224,
+      "license": "apache-2.0",
+      "projector": {
+        "file": "mmproj-F16.gguf",
+        "bytes": 927607488,
+        "sha256": "cbb841a9ee0636b2ec172f5bb8df2ea8dfeb01e90fe7c6126581d662a0b4e43e"
+      },
+      "resources": {
+        "vCPUs": 24,
+        "memoryGB": 24,
+        "volumeGB": 50,
+        "context": 4096,
+        "parallel": 1
+      },
+      "minimumImportFreeBytes": 34984095424
+    },
+    {
+      "id": "qwen38-flash-next",
+      "name": "Qwen3.8-Flash-Next",
+      "repo": "unsloth/Qwen3.8-Flash-Next-GGUF",
+      "revision": "38bb39ee97821de2c9009abb7e93950eec396e66",
+      "selection": "UD-Q4_K_XL/",
+      "status": "blocked",
+      "files": [
+        {
+          "file": "UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf",
+          "bytes": 10946624,
+          "sha256": "4448186216b3af4cc558bbce2c3213f01608f8f8b2e5267a9767971dd3ec8082"
+        },
+        {
+          "file": "UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00002-of-00004.gguf",
+          "bytes": 49859583136,
+          "sha256": "3f342f1c1580473f1ee94ddd5b28206e8c07a70fa1a366f59d1d6c922919a6c9"
+        },
+        {
+          "file": "UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00003-of-00004.gguf",
+          "bytes": 49376141504,
+          "sha256": "56758f40269cad5cd9b0d3d6fbae0f40f6d5be6de49e4ab392dbe83157d9cbd3"
+        },
+        {
+          "file": "UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00004-of-00004.gguf",
+          "bytes": 12087983520,
+          "sha256": "753bda48b98ba4f1636134a90a967de1b2d3908a236c026e464777342e53510a"
+        }
+      ],
+      "weightBytes": 111334654784,
+      "license": "other",
+      "reason": "Selected weights exceed the current 24 GB per-container RAM limit. Replicas do not combine RAM; distributed inference is not qualified for this architecture.",
+      "plannedVolumeGB": 150,
+      "minimumWeightResidentMemoryGB": 112
+    },
+    {
+      "id": "kimi-k3",
+      "name": "Kimi K3",
+      "repo": "unsloth/Kimi-K3-GGUF",
+      "revision": "a0836360ce58dfec088d966a97f2ddc8a606279b",
+      "selection": "UD-Q4_K_XL/",
+      "status": "blocked",
+      "files": [
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00001-of-00032.gguf",
+          "bytes": 6934144,
+          "sha256": "6a4946f4e60ebf19a3a8b0ac9f0fe7cd7f8c62936644b88c262c2fc01814ad87"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00002-of-00032.gguf",
+          "bytes": 47478326816,
+          "sha256": "93c68cee3c8d3f51d14d6df620adf49f59f5008a60edc0b5a5f3c02122914eee"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00003-of-00032.gguf",
+          "bytes": 49151700032,
+          "sha256": "d9836797469666bd4d9421fe74b1a338f5d2717c1f51d34ecd6e17f966a8717f"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00004-of-00032.gguf",
+          "bytes": 49024073088,
+          "sha256": "522a7f492fd7b3349748e21a83bc3e410afce08d363d5ee8e1256dac6c9bafaa"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00005-of-00032.gguf",
+          "bytes": 49024073152,
+          "sha256": "34c3a43a1e34cfd7f1ac5d1df7a2e34caf1d90f53e4cbe32e92dc58aba49cf0d"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00006-of-00032.gguf",
+          "bytes": 49123697600,
+          "sha256": "d3d7e01dd7943ee1ac0bec58d860bb8a6ffc5b1909d2c039185f92939253134f"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00007-of-00032.gguf",
+          "bytes": 49151700096,
+          "sha256": "a1c323be89cdd205db0a394d1ed13d4c9a39b3942db1597aabef261e0d57cc31"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00008-of-00032.gguf",
+          "bytes": 49024073184,
+          "sha256": "c27fcc5c0ac636d00c67d4b3bdd11f28a0ca881ca230f13bb79f8539b888cfc6"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00009-of-00032.gguf",
+          "bytes": 49024073184,
+          "sha256": "ee5fedd3a8fedfc297a1a69a569e92a748ccd0aae8c3786d915ccab3f1934945"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00010-of-00032.gguf",
+          "bytes": 49123697600,
+          "sha256": "152cc7caedc234590226aeef0795f367c5effd1aa55e3e69ef42ee4cecb5ff55"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00011-of-00032.gguf",
+          "bytes": 49151700096,
+          "sha256": "c90213c98a1ac7e4123bfa5d1e5d8e2ea66c4b3d8c2f138ab92bfeb246e55f3a"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00012-of-00032.gguf",
+          "bytes": 49024073184,
+          "sha256": "ba8f1cd3261ea19f50903fd38577cb646306066040e4bff42a9dd09d3c311e55"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00013-of-00032.gguf",
+          "bytes": 49024073184,
+          "sha256": "88d4e2eb281384a59f48a255b9890d7fa4012dc04530af2891c8447164bd3d3e"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00014-of-00032.gguf",
+          "bytes": 49123697600,
+          "sha256": "30930389f1fec4d8f70ee320cb27078466d3b627d78a305fa080b198253b41b0"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00015-of-00032.gguf",
+          "bytes": 49151700096,
+          "sha256": "039751297711e0fc95e2cc785971228ff597c6e1f612d19bcd6ca6308235d150"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00016-of-00032.gguf",
+          "bytes": 49024073184,
+          "sha256": "966fa6b7c2ceaaa401121fcb570d034ea4d410bca4b17375407dd9dac108bd55"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00017-of-00032.gguf",
+          "bytes": 49024073184,
+          "sha256": "e9e621aa949a413c85cb22709556d008dc960e0c0cce585d30e43ad823d85a42"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00018-of-00032.gguf",
+          "bytes": 49123697600,
+          "sha256": "2746c2b05913452b111eec78906fc01c784da4dbaf6865c4a6498a0f339bb44f"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00019-of-00032.gguf",
+          "bytes": 49151700096,
+          "sha256": "bc602590f2e67db761376dff5b88783107f7774d2033e1dd81a49abc25770dfe"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00020-of-00032.gguf",
+          "bytes": 49024073184,
+          "sha256": "ce430bc61d5261a0906c9e2a0820adb91a35cbf27be8e67ae29537540d13b38d"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00021-of-00032.gguf",
+          "bytes": 49024073184,
+          "sha256": "ebb418732d405083d31e8a585c26367d9465932107edbc2b162661d8bbef7cd4"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00022-of-00032.gguf",
+          "bytes": 49123697600,
+          "sha256": "5cfae619e1fce23b1a89406efe375f22f53e8112ea85a651f45a989228721ba0"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00023-of-00032.gguf",
+          "bytes": 49151700096,
+          "sha256": "d67e0c96fdce01987b2b4dc1b6a7437d370eb92b96d00b3b337cf1d7bdbb764a"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00024-of-00032.gguf",
+          "bytes": 49024073184,
+          "sha256": "651454705003b796580be7496c58517ca8c67ffe7f89b2e5c670adefa6ed0ae9"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00025-of-00032.gguf",
+          "bytes": 49024073184,
+          "sha256": "b0614df9c578d29eb84e9e9b2b1d2d8d7039d978fa8da3628047cebb82176927"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00026-of-00032.gguf",
+          "bytes": 49123697600,
+          "sha256": "1eabeef1b03ef0ae7d7438534cdf50a24d3f51f1d59d96d918ec50a89f55f2f8"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00027-of-00032.gguf",
+          "bytes": 49151700096,
+          "sha256": "1dc47678bca47f7f311b48a95438abbdbdfca32e1e476c5f95f94992d1c87609"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00028-of-00032.gguf",
+          "bytes": 49024073184,
+          "sha256": "bfd379217d74ffd292d8bce785d5a49991a0083bbf5aee3d6bba7590ae9e8f1d"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00029-of-00032.gguf",
+          "bytes": 49024073184,
+          "sha256": "e54a4ca96fa4900894840cb85c86a38230c943e16115323baf5fff677ef99cd6"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00030-of-00032.gguf",
+          "bytes": 49123697600,
+          "sha256": "6281d5615afd89552ab29c99fe8d44932d85946ca2bcb6c597a381a60ef5f92e"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00031-of-00032.gguf",
+          "bytes": 49151700096,
+          "sha256": "e49e398bd13f181a7a1af8f5abe3205d5f9c2ceb84397d18a22d02f7b6c33693"
+        },
+        {
+          "file": "UD-Q4_K_XL/Kimi-K3-UD-Q4_K_XL-00032-of-00032.gguf",
+          "bytes": 37766913792,
+          "sha256": "cbc67de27f82765a99b79869ca6e0d832add1ec3065d197f3c0f6a4cbd5b8ea8"
+        }
+      ],
+      "weightBytes": 1508668683104,
+      "license": "other",
+      "reason": "Selected weights exceed the current 24 GB per-container RAM limit. Replicas do not combine RAM; distributed inference is not qualified for this architecture. Selected Q4 weights also exceed the 1 TB per-volume limit.",
+      "plannedVolumeGB": 1750,
+      "minimumWeightResidentMemoryGB": 1509
+    },
+    {
+      "id": "deepseek-v41-flash",
+      "name": "DeepSeek-V4.1-Flash",
+      "repo": "smalinin/DeepSeek-V4.1-Flash-GGUF",
+      "revision": "c06661fc17ffaeb8b565b9ee3740670c0c3f711a",
+      "selection": "Q2_K-Q5/",
+      "status": "blocked",
+      "files": [
+        {
+          "file": "Q2_K-Q5/DeepSeek-V4.1-Flash-EngramQ5-Q2_K-00001-of-00010.gguf",
+          "bytes": 31006920384,
+          "sha256": "65c4bf557838477d1e68e878133460d455a09f98cf3635f8e9e86b8c36f586ae"
+        },
+        {
+          "file": "Q2_K-Q5/DeepSeek-V4.1-Flash-EngramQ5-Q2_K-00002-of-00010.gguf",
+          "bytes": 31461213696,
+          "sha256": "22bb293aee509a348ce32a739e006fa41f2348c6bcfafa3be76a3ee079eadf96"
+        },
+        {
+          "file": "Q2_K-Q5/DeepSeek-V4.1-Flash-EngramQ5-Q2_K-00003-of-00010.gguf",
+          "bytes": 31001150976,
+          "sha256": "db894848b4f14d42c39e18faa907c737cd4850f2fcb9deff9d5ebd86f580aaf7"
+        },
+        {
+          "file": "Q2_K-Q5/DeepSeek-V4.1-Flash-EngramQ5-Q2_K-00004-of-00010.gguf",
+          "bytes": 31001150976,
+          "sha256": "655a3400f2c092d6e3c11b8b18bf319b29563e59b960337115266574321953e3"
+        },
+        {
+          "file": "Q2_K-Q5/DeepSeek-V4.1-Flash-EngramQ5-Q2_K-00005-of-00010.gguf",
+          "bytes": 31461213696,
+          "sha256": "4b9378c6819d1130517e8719026b34e5257f1f73bd1d50cf6f30243982100bac"
+        },
+        {
+          "file": "Q2_K-Q5/DeepSeek-V4.1-Flash-EngramQ5-Q2_K-00006-of-00010.gguf",
+          "bytes": 31001150976,
+          "sha256": "04f161084d82032c65247c02e6169784a757be7db9e068b0baba6833125b6bb8"
+        },
+        {
+          "file": "Q2_K-Q5/DeepSeek-V4.1-Flash-EngramQ5-Q2_K-00007-of-00010.gguf",
+          "bytes": 9838264896,
+          "sha256": "b1b1bf3cfbbc7388ce49b5ced69c42a13c7c5c5d3d609ac86902897a08d3c88a"
+        },
+        {
+          "file": "Q2_K-Q5/DeepSeek-V4.1-Flash-EngramQ5-Q2_K-00008-of-00010.gguf",
+          "bytes": 67585085760,
+          "sha256": "fae7f35123ae3557034a541507bb9fc24fb62c2e16ff8441c32e8e0477743d5d"
+        },
+        {
+          "file": "Q2_K-Q5/DeepSeek-V4.1-Flash-EngramQ5-Q2_K-00009-of-00010.gguf",
+          "bytes": 67586936224,
+          "sha256": "781fd69e9dd17c09676865830523a2d077a97544d6a004429aab95d2570f8534"
+        },
+        {
+          "file": "Q2_K-Q5/DeepSeek-V4.1-Flash-EngramQ5-Q2_K-00010-of-00010.gguf",
+          "bytes": 3438927040,
+          "sha256": "fa5affb1f971cd6e7effad5684b73780472b486a46330cd7c5776f87c38fea97"
+        }
+      ],
+      "weightBytes": 335382014624,
+      "license": "mit",
+      "reason": "Selected weights exceed the current 24 GB per-container RAM limit. Replicas do not combine RAM; distributed inference is not qualified for this architecture. This quantization requires an experimental CUDA runtime; Railway CPU containers provide no CUDA device.",
+      "plannedVolumeGB": 400,
+      "minimumWeightResidentMemoryGB": 336
+    },
+    {
+      "id": "glm53",
+      "name": "GLM-5.3",
+      "repo": "unsloth/GLM-5.3-GGUF",
+      "revision": "346b3591c7f28d1a23716f97a065ecf12ec14771",
+      "selection": "UD-Q4_K_XL/",
+      "status": "blocked",
+      "files": [
+        {
+          "file": "UD-Q4_K_XL/GLM-5.3-UD-Q4_K_XL-00001-of-00011.gguf",
+          "bytes": 9428677,
+          "sha256": "02a3e367e8b5f5ee3341d556211faa2cc956c3e77ad0e298c6805323bfaeb02d"
+        },
+        {
+          "file": "UD-Q4_K_XL/GLM-5.3-UD-Q4_K_XL-00002-of-00011.gguf",
+          "bytes": 49433942336,
+          "sha256": "374daff9e093b362a12ca89904fd0511df38b2a9794029e272c8639587a13402"
+        },
+        {
+          "file": "UD-Q4_K_XL/GLM-5.3-UD-Q4_K_XL-00003-of-00011.gguf",
+          "bytes": 48566415136,
+          "sha256": "9a13948a0c7747e374766ab32272e8bf5ee2ac260ed581419cc980c00df1bb9c"
+        },
+        {
+          "file": "UD-Q4_K_XL/GLM-5.3-UD-Q4_K_XL-00004-of-00011.gguf",
+          "bytes": 48566415136,
+          "sha256": "1fee29db6ab247f97e42cc7dd4132ce35f15f41fb42ba9110b73c25471171f9b"
+        },
+        {
+          "file": "UD-Q4_K_XL/GLM-5.3-UD-Q4_K_XL-00005-of-00011.gguf",
+          "bytes": 48566415136,
+          "sha256": "7d38557e09934a3f6cf4eb7aa7ea8c04929bf2d40db8ba8494529d51be04bb4e"
+        },
+        {
+          "file": "UD-Q4_K_XL/GLM-5.3-UD-Q4_K_XL-00006-of-00011.gguf",
+          "bytes": 48566415136,
+          "sha256": "3f6c47e4e32f7b1f9b844124622cc8d506facdb58e3304b9b4429b6c3af4f53d"
+        },
+        {
+          "file": "UD-Q4_K_XL/GLM-5.3-UD-Q4_K_XL-00007-of-00011.gguf",
+          "bytes": 48566415136,
+          "sha256": "03114618ca505e4dbd63e0c8fb478cb54db86ff32ddd3681160589d8a958db8e"
+        },
+        {
+          "file": "UD-Q4_K_XL/GLM-5.3-UD-Q4_K_XL-00008-of-00011.gguf",
+          "bytes": 48566415136,
+          "sha256": "e202e8679571572ae5ab490d021e3f0d0ada4794521464e6735e62516bedff96"
+        },
+        {
+          "file": "UD-Q4_K_XL/GLM-5.3-UD-Q4_K_XL-00009-of-00011.gguf",
+          "bytes": 48566415136,
+          "sha256": "05d81908bc8ffd1e2ff6bb6a4e7a347c455ce87d7d6c473415d37f1749f0a337"
+        },
+        {
+          "file": "UD-Q4_K_XL/GLM-5.3-UD-Q4_K_XL-00010-of-00011.gguf",
+          "bytes": 48566415136,
+          "sha256": "252eac782187e63ffdbf0650eb79538a53626991f7dfd06106cfbbd5eb1a0bb3"
+        },
+        {
+          "file": "UD-Q4_K_XL/GLM-5.3-UD-Q4_K_XL-00011-of-00011.gguf",
+          "bytes": 29314424736,
+          "sha256": "d69bc418b2a08103d1b42340e803e1a98582d3766e4593c4a490475ac5bb811b"
+        }
+      ],
+      "weightBytes": 467289116837,
+      "license": "other",
+      "reason": "Selected weights exceed the current 24 GB per-container RAM limit. Replicas do not combine RAM; distributed inference is not qualified for this architecture.",
+      "plannedVolumeGB": 550,
+      "minimumWeightResidentMemoryGB": 468
+    }
+  ]
+}

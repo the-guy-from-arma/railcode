@@ -49,3 +49,8 @@ See knowledge/THIRD-PARTY-NOTICES.md for python-libzim, defusedxml and source-co
 The hosted Railway workers use quantized third-party model weights; ThunderLink branding does not imply original training of these upstream models. Weights are not bundled in the Windows executable. Exact repositories, pinned revisions, filenames, SHA256 hashes and vision projectors are recorded in model-releases/storm-v2-candidates.json.
 
 Upstream authors: Qwen (Qwen3.8-27B, Qwen3.5-9B, Qwen3-Coder-30B-A3B-Instruct), Mistral AI (Devstral-Small-2-24B-Instruct-2512 and Ministral-3-14B-Instruct-2512), and Google (Gemma 4 E2B and 12B). GGUF conversions are provided by bartowski, mradermacher, Mistral AI and Google as identified in that manifest. Consult each pinned publisher model card and accompanying license for the applicable model terms; preserve those terms and attribution in any redistribution. This notice does not replace upstream licenses.
+
+
+## Qwen3.8-27B isolated Railway candidate
+
+Original weights by the Qwen Team / Alibaba Cloud: https://huggingface.co/Qwen/Qwen3.8-27B (Apache License 2.0). Quantized GGUF and vision projector by Unsloth AI: https://huggingface.co/unsloth/Qwen3.8-27B-GGUF (Apache License 2.0). License text: https://www.apache.org/licenses/LICENSE-2.0 . The pinned artifact identifiers are in model-releases/frontier-2026-09-23.json. These weights are downloaded only into the isolated Railway model volume; they are not embedded in the PWA or desktop executable. No other model in that candidate inventory has been installed.
