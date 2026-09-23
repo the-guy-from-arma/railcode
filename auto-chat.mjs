@@ -1,3 +1,4 @@
+import {applyChatMode} from './chat-modes.mjs';
 import {addKnowledge} from './knowledge-client.mjs';
 import {once} from 'node:events';
 import {AUTO_MODEL,classifyRequest,rankModels,boundedHistory} from './auto-router.mjs';
@@ -20,12 +21,12 @@ export function autoChat({db,approved,inventory,lockedModels,runs,capacity,fetch
     const run=runs.start(user.id,AUTO_MODEL,scope),signal=AbortSignal.any([run.controller.signal,AbortSignal.timeout(180000)]);
     res.once('close',()=>run.stop());let heartbeat,requestId,output='',lastProgress=0,progress=Promise.resolve();
     try {
-      const category=attachments?.images.length?'vision':classifyRequest(input.messages),snapshot=await inventory.get(),locks=await lockedModels(),access=await db.modelAccess();
+      const mode=input.conversationMode||'chat',category=attachments?.images.length?'vision':mode==='plan'?'planning':mode==='research'?'research':classifyRequest(input.messages),snapshot=await inventory.get(),locks=await lockedModels(),access=await db.modelAccess();
       signal.throwIfAborted();const currentUser=await db.user(session);if(!currentUser)return send(401,{error:'Please sign in again.'});
       const candidates=rankModels(approved,{category,installed:new Set(snapshot.models.map(m=>m.name)),locks,permitted:name=>roleCanUse(currentUser,name,access)});
       if(!candidates.length)return send(503,{error:'No permitted model is available for Auto right now. Please try again shortly.'});
       const profile=await db.profile(currentUser);
-      const references=knowledge?await knowledge.context(input.messages):[];
+      const references=knowledge&&mode!=='plan'?await knowledge.context(input.messages):[];
       const prepare=async model=>{
         const memories=await memoryContext(db,currentUser,input.messages);
         const base=addMemories(personalize(identityMessages([],{label:model.label,inputMode:input.inputMode==='voice'?'voice':'text',catalog:candidates}),profile),memories);
@@ -36,7 +37,7 @@ export function autoChat({db,approved,inventory,lockedModels,runs,capacity,fetch
         const history=attachContext(boundedHistory(input.messages,Math.max(1000,budget-attachmentSize-referenceSize)),attachments);
         if(history.length<input.messages.length)base[0].content+=' Earlier conversation turns were omitted to fit this model. Ask for missing context if needed.';
         if(category==='research'&&!references.length)base[0].content+=' This chat has no live search or retrieval tools. Do not claim to have researched current sources; explain that limitation when relevant.';
-        return addKnowledge([...base,...history],references);
+        return applyChatMode(addKnowledge([...base,...history],references),mode,references);
       };
       await prepare(candidates[0]); // Reject an oversized latest message before consuming quota.
       if(!await db.consumeChat(currentUser,await db.roleLimit(currentUser)))return send(429,{error:'Your fair-use request allowance is used up. Check Usage for the reset time.'});

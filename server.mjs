@@ -1,3 +1,4 @@
+import {validateChatMode,applyChatMode} from './chat-modes.mjs';
 import {presentation,comingSoonModels} from './model-presentation.mjs';
 import {modelResearch} from './model-research.mjs';
 import {legalComingSoon} from './legal-models.mjs';
@@ -28,7 +29,7 @@ import {timingSafeEqual,createHash,randomUUID} from 'node:crypto';
 import {modelManager,validModel} from './models.mjs';
 import {accounts,digest} from './accounts.mjs';
 import {cpuThreads,streamResponse,normalizeModelMessages} from './inference.mjs';
-import {adminRoute,adminLogin,publicUser,validEmail,forcedLocks,roleCanUse} from './admin-api.mjs';
+import {adminRoute,adminLogin,publicUser,canUseAgents,validEmail,forcedLocks,roleCanUse} from './admin-api.mjs';
 const key=process.env.ACCESS_KEY;
 if(!key||key.length<24)throw Error('ACCESS_KEY must be at least 24 characters');
 const upstream=process.env.OLLAMA_URL||'http://127.0.0.1:11434';
@@ -178,6 +179,7 @@ http.createServer(async(req,res)=>{
   if(req.method==='POST'&&url.pathname==='/api/chat/stop'){if(!user)return send(403,{error:'A user account is required'});const input=await json(req,1000);if(input.conversationId){if(typeof input.conversationId!=='string'||! /^[0-9a-f-]{36}$/.test(input.conversationId)||!await db.get(user,input.conversationId))return send(404,{error:'Conversation not found'});runs.cancel({scope:user.id+':'+input.conversationId});}else cancel({user:user.id});return send(200,{ok:true});}
   if(req.method!=='POST'||req.url!=='/api/chat')return send(404,{error:'Not found'});
   const input=await json(req);if(!Array.isArray(input.messages)||input.messages.length>500||input.messages.some(m=>!m||typeof m.content!=='string'))return send(400,{error:'messages required (maximum 500)'});
+  input.conversationMode=validateChatMode(input.conversationMode,admin||canUseAgents(user));
   if(db&&(await db.trainingModels()).has(input.model))return send(403,{code:'MODEL_TRAINING_UNAVAILABLE',error:'This model is unavailable for training. Please choose another model.'});
   const chatDisabledReason=approved.find(m=>m.name===input.model)?.chatDisabledReason;
   if(chatDisabledReason)return send(503,{code:'MODEL_PREVIEW_ONLY',error:chatDisabledReason});
@@ -193,7 +195,8 @@ http.createServer(async(req,res)=>{
    input.messages=addMemories(identityMessages(messages,{label:approved.find(m=>m.name===input.model)?.label,inputMode:input.inputMode==='voice'?'voice':'text',catalog:await modelCatalog(user)}),memories);
   }
   else if(!input.messages[0]?.content?.startsWith(IDENTITY_MARKER))input.messages=identityMessages(input.messages,{label:approved.find(m=>m.name===input.model)?.label,catalog:await modelCatalog(user)});
-  input.messages=addKnowledge(input.messages,await knowledge.context(input.messages));
+  const references=input.conversationMode==='plan'?[]:await knowledge.context(input.messages);
+  input.messages=applyChatMode(addKnowledge(input.messages,references),input.conversationMode,references);delete input.conversationMode;
   if(user)input.messages=personalize(input.messages,await db.profile(user));
   input.messages=normalizeModelMessages(input.messages);
   if(!admin&&!approved.some(a=>a.name===input.model))return send(403,{error:'This model is not available for public use'});
