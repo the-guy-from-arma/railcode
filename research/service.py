@@ -34,7 +34,9 @@ class PinnedHTTPS(http.client.HTTPSConnection):
         self.sock = self._context.wrap_socket(socket.create_connection((self.address, 443), self.timeout), server_hostname=self.host)
 
 def fetch_public(url):
+    deadline=time.monotonic()+12
     for _ in range(4):
+        if time.monotonic()>deadline: raise ValueError('Source deadline exceeded')
         p, address = public_target(url)
         conn = PinnedHTTPS(p.hostname, address)
         try:
@@ -45,9 +47,15 @@ def fetch_public(url):
                 continue
             if r.status != 200 or not any(t in (r.getheader('Content-Type') or '') for t in ('text/html','text/plain','application/xhtml')):
                 raise ValueError('Source cannot be read')
-            body = r.read(MAX_BYTES+1)
-            if len(body)>MAX_BYTES: raise ValueError('Source exceeds size limit')
-            return url, body
+            chunks=[]; size=0
+            while True:
+                if time.monotonic()>deadline: raise ValueError('Source deadline exceeded')
+                chunk=r.read1(min(65536,MAX_BYTES+1-size))
+                if not chunk:break
+                size+=len(chunk)
+                if size>MAX_BYTES:raise ValueError('Source exceeds size limit')
+                chunks.append(chunk)
+            return url, b''.join(chunks)
         finally:
             conn.close()
     raise ValueError('Too many redirects')

@@ -17,7 +17,8 @@ The isolated `deploy/global-research` branch omits the root web application's `r
 - Crawl4AI not adopted; Trafilatura supplies the selected extraction path.
 - Playwright browsing and Docling conversion require a separate, resource-limited untrusted-document/browser worker with controlled outbound networking; they are not claimed implemented by the HTML reader.
 - pgvector indexing requires a measured migration of the existing knowledge indexes and PostgreSQL extension availability. The initial live service ranks request-time passages and does not claim persistent semantic indexing.
-- FineWeb2, Infinity-Instruct, and xLAM are not bulk-imported or treated as verified facts. Select subsets only after license, capacity, and experiment review. Existing Wikipedia collections remain in their existing services.
+- Five additional collection workers prepare pinned Wikipedia (two evenly balanced shards), Infinity-Instruct, xLAM, and the user-approved FineWeb2 subset. All use dedicated 50 GB volumes. Wikipedia workers use 2 vCPU/4 GB RAM each, Infinity 2 vCPU/4 GB, xLAM 2 vCPU/2 GB, and FineWeb2 4 vCPU/8 GB. Stored collections are not automatically treated as verified facts or searchable indexes. Existing Wikipedia retrieval remains in its existing services.
+- FineWeb2 selection covers the first train and test shards for Spanish, French, German, Arabic, Chinese, Hindi, and Portuguese: 34.44 GB, not the complete repository. Infinity and xLAM require Hugging Face gated-access authorization before acquisition can succeed.
 - No training run or public model promotion occurs during source preparation. Aya test data is retained separately for evaluation.
 - Search availability varies by upstream engine; empty or failed retrieval cannot establish that a factual answer is verified. Passage ranking does not prove claim entailment. Human-reviewed multilingual and citation benchmarks remain necessary.
 
