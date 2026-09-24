@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-09-24T01:53:48.551Z",
+  "updated": "2026-09-24T02:05:01.170Z",
   "summary": "We are testing image and video generation on isolated Railway CPU workers. This is a feasibility study, not a claim that these candidates are the best models overall.",
   "release": "Not released for public generation. Download integrity, successful execution, visual quality and usable latency are separate gates.",
   "method": "A pass requires a valid image or video, reviewed prompt adherence and visual quality, acceptable latency, and reliability. Initial probes use five English image prompts and one fixed seed; these are small engineering samples, not standard industry benchmarks. Image resolutions differ: Heatwave 512 square and Duststorm 1024 square, so timings are not a controlled model ranking. A reduced video diagnostic is not equivalent to full-resolution video. Every request uses a fresh model process, but later requests can benefit from operating-system file caching. The first post-import request is not a controlled cold-boot measurement. No score is assigned before visual review.",
@@ -9,10 +9,8 @@
       "name": "Heatwave 0.5",
       "kind": "IMAGE",
       "status": "PROMISING · NOT RELEASED",
-      "description": "FLUX.2 Klein 4B: a four-step image candidate.",
-      "source": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B",
+      "description": "Four-step image generation candidate.",
       "configuration": "24 vCPU · 24 GB RAM · 50 GB volume · 15.98 GB selected files · CPU only",
-      "license": "apache-2.0.",
       "integrity": "Integrity passed: all selected file sizes and available publisher SHA-256 checksums verified.",
       "runs": [
         {
@@ -75,10 +73,8 @@
       "name": "Duststorm 0.5",
       "kind": "IMAGE",
       "status": "FAIL",
-      "description": "Sana Sprint 1.6B: a smaller two-step image candidate.",
-      "source": "https://huggingface.co/Efficient-Large-Model/Sana_Sprint_1.6B_1024px_diffusers",
+      "description": "Two-step image generation candidate.",
       "configuration": "24 vCPU · 24 GB RAM · 50 GB volume · 9.74 GB selected files · CPU only",
-      "license": "apache-2.0; embedded Gemma text encoder has additional Gemma terms.",
       "integrity": "Integrity passed: all selected file sizes and available publisher SHA-256 checksums verified.",
       "runs": [
         {
@@ -132,10 +128,8 @@
       "name": "Riptide 0.5",
       "kind": "VIDEO",
       "status": "FAIL",
-      "description": "Wan 2.1 T2V 1.3B: a CPU video feasibility candidate.",
-      "source": "https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
+      "description": "Experimental video generation candidate.",
       "configuration": "24 vCPU · 24 GB RAM · 50 GB volume · 28.93 GB selected files · CPU only",
-      "license": "apache-2.0.",
       "integrity": "Integrity passed: all selected file sizes and available publisher SHA-256 checksums verified.",
       "runs": [
         {

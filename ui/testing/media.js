@@ -10,9 +10,8 @@ export async function loadMediaReport(root){
    const card=el('article',undefined,'media-card');card.append(el('span',model.kind,'eyebrow'),el('h3',model.name),el('strong',model.status,'badge '+(model.status==='PASS'?'pass':model.status==='FAIL'?'fail':'mixed')),el('p',model.description));
    if(model.runs.length)card.append(el('p',`${model.runs.filter(r=>r.status==='PASS').length} passed · ${model.runs.filter(r=>r.status==='PARTIAL').length} partial · ${model.runs.filter(r=>r.status==='FAIL').length} failed reviewed checks`,'media-tally'));
    const first=model.runs.find(run=>/^[a-z0-9-]+\.png$/.test(run.artifact||''));if(first){const preview=el('img',undefined,'media-preview');preview.src='/testing/media-output/'+first.artifact;preview.alt='Actual generated output: '+first.prompt;preview.loading='lazy';card.append(preview);}
-   const source=el('a','Source model ↗');const u=new URL(model.source);if(u.origin==='https://huggingface.co'){source.href=u.href;source.rel='noopener noreferrer';card.append(source);}
    card.append(el('p',model.integrity));
-   const advanced=el('div',undefined,'advanced-only');advanced.append(el('p',model.configuration),el('p',model.license));card.append(advanced);
+   const advanced=el('div',undefined,'advanced-only');advanced.append(el('p',model.configuration));card.append(advanced);
    for(const run of model.runs){const d=el('details');d.append(el('summary',run.label+' · '+run.status),el('p',run.prompt),el('p',run.finding));const timing=el('p',run.timing,'advanced-only');d.append(timing);if(run.review)d.append(el('p',run.review,'advanced-only'));const preview=run.poster||run.artifact;if(/^[a-z0-9-]+\.png$/.test(preview||'')){const media=el('img');media.src='/testing/media-output/'+preview;media.alt=run.poster?'First, middle and last generated video frames':run.prompt;media.loading='lazy';media.style.width='100%';d.append(media);}if(/^[a-z0-9-]+\.mp4$/.test(run.artifact||'')){const link=el('a','Open original diagnostic clip ↗');link.href='/testing/media-output/'+run.artifact;link.target='_blank';link.rel='noopener noreferrer';d.append(link);}card.append(d);}
    cards.append(card);
   }
