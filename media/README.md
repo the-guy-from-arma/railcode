@@ -21,12 +21,12 @@ delivery path. No automatic candidate promotion.
 Standard images: FLUX 512 square / 4 steps; Sana 1024 square / 2 steps.
 Standard video: 832x480 / 81 frames / 50 steps / 15 fps.
 Diagnostic video: 256 square / 17 frames / 8 steps; never compare this reduced
-quality probe as equivalent to standard video. Every job records cold load,
+quality probe as equivalent to standard video. Every job records process model-load time (not a controlled cold filesystem),
 total duration, peak process RSS and exact generation parameters.
 
 Benchmark gates: valid decoded output, prompt adherence, spatial/count/text
 accuracy, visual artifacts, video motion/consistency, repeatability, timeout/OOM,
-and actual user wait. Human visual review is required; file creation is not a
+and actual user wait. Visual inspection is required; the initial report uses coding-assistant review, not an independent human panel; file creation is not a
 quality pass. Initially test simple object, count/spatial relation, lettering,
 landscape and difficult composition. Keep failures in published reporting.
 

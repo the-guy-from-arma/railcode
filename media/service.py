@@ -1,5 +1,5 @@
 """Private Railway generation laboratory. No remote code or arbitrary model selection."""
-import hashlib, hmac, json, os, re, shutil, subprocess, sys, threading, time, uuid
+import hashlib, hmac, json, os, re, shutil, signal, subprocess, sys, threading, time, uuid
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -69,7 +69,7 @@ def execute(job):
                 job['status'] = 'completed' if code == 0 and (directory / 'result.json').exists() else 'failed'
                 job['exitCode'] = code
             except subprocess.TimeoutExpired:
-                process.kill()
+                os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
                 job.update(status='timed_out', error='20-minute generation limit exceeded')
         if (directory / 'result.json').exists():
@@ -85,6 +85,9 @@ def execute(job):
             ACTIVE = None
 
 class Handler(BaseHTTPRequestHandler):
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(20)
     def log_message(self, *args):
         pass
     def send(self, status, value):
