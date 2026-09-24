@@ -1,0 +1,309 @@
+{
+  "heatwave": {
+    "repo": "black-forest-labs/FLUX.2-klein-4B",
+    "kind": "flux",
+    "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+    "license": "apache-2.0",
+    "files": [
+      {
+        "path": "LICENSE.md",
+        "size": 9584,
+        "sha256": null
+      },
+      {
+        "path": "README.md",
+        "size": 9991,
+        "sha256": null
+      },
+      {
+        "path": "model_index.json",
+        "size": 446,
+        "sha256": null
+      },
+      {
+        "path": "scheduler/scheduler_config.json",
+        "size": 486,
+        "sha256": null
+      },
+      {
+        "path": "text_encoder/config.json",
+        "size": 1536,
+        "sha256": null
+      },
+      {
+        "path": "text_encoder/generation_config.json",
+        "size": 214,
+        "sha256": null
+      },
+      {
+        "path": "text_encoder/model-00001-of-00002.safetensors",
+        "size": 4967215360,
+        "sha256": "8c0506e7f4936fa7e26183a4fd8da4e2bdbc5990ba64ae441f965d51228f36ea"
+      },
+      {
+        "path": "text_encoder/model-00002-of-00002.safetensors",
+        "size": 3077766632,
+        "sha256": "82f2bd839378541b0557bfabaf37c7d3d637071fdcb73302dedd7cf61162ce07"
+      },
+      {
+        "path": "text_encoder/model.safetensors.index.json",
+        "size": 32855,
+        "sha256": null
+      },
+      {
+        "path": "tokenizer/added_tokens.json",
+        "size": 707,
+        "sha256": null
+      },
+      {
+        "path": "tokenizer/chat_template.jinja",
+        "size": 4168,
+        "sha256": null
+      },
+      {
+        "path": "tokenizer/merges.txt",
+        "size": 1671853,
+        "sha256": null
+      },
+      {
+        "path": "tokenizer/special_tokens_map.json",
+        "size": 613,
+        "sha256": null
+      },
+      {
+        "path": "tokenizer/tokenizer.json",
+        "size": 11422654,
+        "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+      },
+      {
+        "path": "tokenizer/tokenizer_config.json",
+        "size": 5404,
+        "sha256": null
+      },
+      {
+        "path": "tokenizer/vocab.json",
+        "size": 2776833,
+        "sha256": null
+      },
+      {
+        "path": "transformer/config.json",
+        "size": 541,
+        "sha256": null
+      },
+      {
+        "path": "transformer/diffusion_pytorch_model.safetensors",
+        "size": 7751109744,
+        "sha256": "9f29f9edcfdae452a653ffb51a534ca4decd389952c225724ff3b94042612a6e"
+      },
+      {
+        "path": "vae/config.json",
+        "size": 821,
+        "sha256": null
+      },
+      {
+        "path": "vae/diffusion_pytorch_model.safetensors",
+        "size": 168120878,
+        "sha256": "ca70d2202afe6415bdbcb8793ba8cd99fd159cfe6192381504d6c4d3036e0f04"
+      }
+    ],
+    "weightBytes": 15980151320
+  },
+  "duststorm": {
+    "repo": "Efficient-Large-Model/Sana_Sprint_1.6B_1024px_diffusers",
+    "kind": "sana",
+    "revision": "19683c58b7ea290e55cedd8950ae1d86ada7ef96",
+    "license": "apache-2.0",
+    "files": [
+      {
+        "path": "LICENSE",
+        "size": 11358,
+        "sha256": null
+      },
+      {
+        "path": "README.md",
+        "size": 6543,
+        "sha256": null
+      },
+      {
+        "path": "model_index.json",
+        "size": 392,
+        "sha256": null
+      },
+      {
+        "path": "scheduler/scheduler_config.json",
+        "size": 160,
+        "sha256": null
+      },
+      {
+        "path": "text_encoder/config.json",
+        "size": 890,
+        "sha256": null
+      },
+      {
+        "path": "text_encoder/model-00001-of-00002.safetensors",
+        "size": 4988024144,
+        "sha256": "e909230aabafad02d097c7dc02f2ae062b4e6b0593477c1f07679d277e09ce71"
+      },
+      {
+        "path": "text_encoder/model-00002-of-00002.safetensors",
+        "size": 240691624,
+        "sha256": "48e14f6b7a917e54cabc4ff2047ac2bfe0dae663e771eed3a8acf4ea27dcac18"
+      },
+      {
+        "path": "text_encoder/model.safetensors.index.json",
+        "size": 22495,
+        "sha256": null
+      },
+      {
+        "path": "tokenizer/special_tokens_map.json",
+        "size": 636,
+        "sha256": null
+      },
+      {
+        "path": "tokenizer/tokenizer.json",
+        "size": 34362873,
+        "sha256": "5f7eee611703c5ce5d1eee32d9cdcfe465647b8aff0c1dfb3bed7ad7dbb05060"
+      },
+      {
+        "path": "tokenizer/tokenizer.model",
+        "size": 4241003,
+        "sha256": "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"
+      },
+      {
+        "path": "tokenizer/tokenizer_config.json",
+        "size": 46996,
+        "sha256": null
+      },
+      {
+        "path": "transformer/config.json",
+        "size": 624,
+        "sha256": null
+      },
+      {
+        "path": "transformer/diffusion_pytorch_model.safetensors",
+        "size": 3220530536,
+        "sha256": "effac51c73537487ac1505993f0e7fbd292c310b23aae96f2c3e53131e876f2d"
+      },
+      {
+        "path": "vae/config.json",
+        "size": 1280,
+        "sha256": null
+      },
+      {
+        "path": "vae/diffusion_pytorch_model.safetensors",
+        "size": 1249044836,
+        "sha256": "dfd991d1b54ffabf22745c5885589d8f2a7bc59930d95d92bd741c4fc64454bb"
+      }
+    ],
+    "weightBytes": 9736986390
+  },
+  "riptide": {
+    "repo": "Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
+    "kind": "wan",
+    "revision": "0fad780a534b6463e45facd96134c9f345acfa5b",
+    "license": "apache-2.0",
+    "files": [
+      {
+        "path": "README.md",
+        "size": 18116,
+        "sha256": null
+      },
+      {
+        "path": "model_index.json",
+        "size": 400,
+        "sha256": null
+      },
+      {
+        "path": "scheduler/scheduler_config.json",
+        "size": 751,
+        "sha256": null
+      },
+      {
+        "path": "text_encoder/config.json",
+        "size": 854,
+        "sha256": null
+      },
+      {
+        "path": "text_encoder/model-00001-of-00005.safetensors",
+        "size": 4972389712,
+        "sha256": "c0ef3a140898e228a3520c9adec60743d2e8e5b3d229651bb37f1a3921919f99"
+      },
+      {
+        "path": "text_encoder/model-00002-of-00005.safetensors",
+        "size": 4899225672,
+        "sha256": "481c7b2b39771c44df6dd8d13ee12ed072d731b4a650bd092885d4d52db229ad"
+      },
+      {
+        "path": "text_encoder/model-00003-of-00005.safetensors",
+        "size": 4966309504,
+        "sha256": "f93148bcc04052a169e1e49bfcf6125df6cf9bf243cb9c627da75266cf8e35c3"
+      },
+      {
+        "path": "text_encoder/model-00004-of-00005.safetensors",
+        "size": 4999880704,
+        "sha256": "a451792c739c05bca4606190cc2dd16731411bac03b4cf6aacc5767321f857c9"
+      },
+      {
+        "path": "text_encoder/model-00005-of-00005.safetensors",
+        "size": 2885866152,
+        "sha256": "7e76e18d224531b8197a46231cb53daf7f2f6ca707130252becf933026ac4eea"
+      },
+      {
+        "path": "text_encoder/model.safetensors.index.json",
+        "size": 22476,
+        "sha256": null
+      },
+      {
+        "path": "tokenizer/special_tokens_map.json",
+        "size": 7079,
+        "sha256": null
+      },
+      {
+        "path": "tokenizer/spiece.model",
+        "size": 4548313,
+        "sha256": "e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458"
+      },
+      {
+        "path": "tokenizer/tokenizer.json",
+        "size": 16837459,
+        "sha256": "20a46ac256746594ed7e1e3ef733b83fbc5a6f0922aa7480eda961743de080ef"
+      },
+      {
+        "path": "tokenizer/tokenizer_config.json",
+        "size": 61758,
+        "sha256": null
+      },
+      {
+        "path": "transformer/config.json",
+        "size": 465,
+        "sha256": null
+      },
+      {
+        "path": "transformer/diffusion_pytorch_model-00001-of-00002.safetensors",
+        "size": 4998781576,
+        "sha256": "6d011927dbd2cc8afe53d57abab04a8fd86f615d83324770d985fb058ece3a24"
+      },
+      {
+        "path": "transformer/diffusion_pytorch_model-00002-of-00002.safetensors",
+        "size": 677289072,
+        "sha256": "b92ec2309b1f239af6f746431815a881afcc938abb26a4f08d9a2fd6c892f872"
+      },
+      {
+        "path": "transformer/diffusion_pytorch_model.safetensors.index.json",
+        "size": 73296,
+        "sha256": null
+      },
+      {
+        "path": "vae/config.json",
+        "size": 724,
+        "sha256": null
+      },
+      {
+        "path": "vae/diffusion_pytorch_model.safetensors",
+        "size": 507591892,
+        "sha256": "d6e524b3fffede1787a74e81b30976dce5400c4439ba64222168e607ed19e793"
+      }
+    ],
+    "weightBytes": 28928905975
+  }
+}
