@@ -1,0 +1,33 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.join(__dirname,'..');
+const read=file=>JSON.parse(fs.readFileSync(path.join(root,file),'utf8'));
+test('Downburst public evidence retains all answers and failed gates without mixing score rubrics',async()=>{
+ const {assertPublicHistory}=await import('../scripts/testing-public.mjs');
+ const data=read('ui/testing/downburst.json');assertPublicHistory(data);
+ const r=data.rounds[0];assert.equal(r.id,'downburst-05');assert.equal(r.entries.length,24);
+ assert.equal(r.entries.filter(e=>e.grade==='Pass').length,21);assert.equal(r.entries.filter(e=>e.grade==='Partial').length,2);assert.equal(r.entries.filter(e=>e.grade==='Fail').length,1);
+ assert.ok(r.entries.every(e=>e.completed));assert.match(r.outcome,/Fail/);
+ assert.match(r.entries.find(e=>e.case==='invoice math').answer,/1,528\.89/);
+ assert.match(r.entries.find(e=>e.case==='invoice math').note,/1,515\.10/);
+ assert.ok(r.tables.find(t=>t.columns[0]==='Release gate').rows.some(row=>row[1]==='Fail'&&row[2].includes('281.58')));
+ assert.equal(data.scores.length,0);assert.match(r.limitations,/different rubric/);
+ const prior=read('ui/testing/history.json');assert.equal(prior.scores.length,32);assert.ok(!prior.scores.some(s=>s.label.includes('Downburst')));
+ const text=fs.readFileSync(path.join(root,'ui/testing/downburst-report.txt'),'utf8');for(const e of r.entries)assert.ok(text.includes(e.answer));
+ assert.match(text,/Exact display-label assertion — initial \| Fail/);
+});
+test('Downburst publication projects tool data and removes private fields before serving',async()=>{
+ const {downburstPublication}=await import('../scripts/build-downburst-report.mjs');
+ const round=read('ui/testing/downburst.json').rounds[0];
+ const input={completedAt:'2026-09-24',cases:round.entries.map((e,i)=>({id:'case_'+i,prompt:[{role:'user',content:e.prompt}],criteria:e.expected,output:e.answer,seconds:e.seconds,firstTokenSeconds:e.firstSeconds,completed:e.completed,toolCalls:e.case==='tool selection'?[{function:{name:'read_file',arguments:{path:'package.json'}}}]:[]}))};
+ const reviews=Object.fromEntries(round.entries.map((e,i)=>['case_'+i,{grade:e.grade==='Pass'?1:e.grade==='Partial'?.5:0,reason:e.note}]));
+ const summary={categories:round.tables[0].rows.map(([label,points,weight])=>({label,points,weight})),gates:[],score:93.17,passed:21,partial:2,failed:1,completed:24,total:24};
+ input.serviceId='private-service-id';input.cases[0].network='private-network';input.cases[0].output+=' https://hidden.invalid/a 10.40.50.60 account@hidden.invalid 12345678-1234-1234-1234-123456789abc Bearer very-private-token';
+ input.cases.find(c=>c.toolCalls.length).toolCalls[0].id='opaque-private-tool-id';
+ const text=JSON.stringify(downburstPublication(input,reviews,summary));for(const privateText of ['private-service-id','private-network','hidden.invalid','10.40.50.60','12345678','very-private-token','opaque-private-tool-id','serviceId'])assert.ok(!text.includes(privateText),privateText);
+ assert.match(text,/read_file/);assert.match(text,/package.json/);
+ for(const file of ['ui/testing/app.js','ui/testing/downburst.js'])assert.ok(!fs.readFileSync(path.join(root,file),'utf8').includes('innerHTML'));
+ assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/i.test(fs.readFileSync(path.join(root,'ui/testing/downburst.html'),'utf8')));
+});
