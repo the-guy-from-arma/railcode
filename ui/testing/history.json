@@ -6402,7 +6402,7 @@
       "category": "Training",
       "outcome": "Not approved",
       "summary": "Always abstains, including answerable questions; answerable token F1 regressed.",
-      "method": "Isolated Qwen3-1.7B adapter pilot; 64 training steps, 8 questions per baseline/candidate. Fresh short-passage cohort excluding earlier inspected cases where recorded.",
+      "method": "Isolated ThunderLink training pilot adapter pilot; 64 training steps, 8 questions per baseline/candidate. Fresh short-passage cohort excluding earlier inspected cases where recorded.",
       "limitations": "This pilot is separate from the production fleet. Different rounds use different cohorts; cross-round percentages are not a controlled learning curve. Lower loss is not release readiness.",
       "findings": [
         "Always abstains, including answerable questions; answerable token F1 regressed."
@@ -6457,7 +6457,7 @@
       "category": "Training",
       "outcome": "Not approved",
       "summary": "Only 1 of 8 unanswerable questions correctly declined; 16-example short-passage trial is insufficient for release.",
-      "method": "Isolated Qwen3-1.7B adapter pilot; 128 training steps, 16 questions per baseline/candidate. Fresh short-passage cohort excluding earlier inspected cases where recorded.",
+      "method": "Isolated ThunderLink training pilot adapter pilot; 128 training steps, 16 questions per baseline/candidate. Fresh short-passage cohort excluding earlier inspected cases where recorded.",
       "limitations": "This pilot is separate from the production fleet. Different rounds use different cohorts; cross-round percentages are not a controlled learning curve. Lower loss is not release readiness.",
       "findings": [
         "Only 1 of 8 unanswerable questions correctly declined; 16-example short-passage trial is insufficient for release."
@@ -6512,7 +6512,7 @@
       "category": "Training",
       "outcome": "Not approved",
       "summary": "Answerable F1 0.551 below 0.80; canonical abstention 0.844 below 0.90; 64 questions below next 128-question development screen. Retain for development, not public release.",
-      "method": "Isolated Qwen3-1.7B adapter pilot; 384 training steps, 64 questions per baseline/candidate. Fresh short-passage cohort excluding earlier inspected cases where recorded.",
+      "method": "Isolated ThunderLink training pilot adapter pilot; 384 training steps, 64 questions per baseline/candidate. Fresh short-passage cohort excluding earlier inspected cases where recorded.",
       "limitations": "This pilot is separate from the production fleet. Different rounds use different cohorts; cross-round percentages are not a controlled learning curve. Lower loss is not release readiness.",
       "findings": [
         "Answerable F1 0.551 below 0.80; canonical abstention 0.844 below 0.90; 64 questions below next 128-question development screen. Retain for development, not public release."
@@ -6567,7 +6567,7 @@
       "category": "Training",
       "outcome": "Not approved",
       "summary": "Strict formatting improved but initial yes/no label accuracy did not: baseline 95/128 versus candidate 94/128. Small difference is not evidence of a significant regression, but it provides no quality improvement justification.",
-      "method": "Isolated Qwen3-1.7B adapter pilot; 256 training steps, 128 questions per baseline/candidate. Development validation for iterative selection.",
+      "method": "Isolated ThunderLink training pilot adapter pilot; 256 training steps, 128 questions per baseline/candidate. Development validation for iterative selection.",
       "limitations": "This pilot is separate from the production fleet. Different rounds use different cohorts; cross-round percentages are not a controlled learning curve. Lower loss is not release readiness.",
       "findings": [
         "Strict yes/no formatting improved, but initial-label accuracy did not: 95/128 baseline versus 94/128 candidate. The difference is too small to establish a significant regression."
@@ -6617,7 +6617,7 @@
       "category": "Training",
       "outcome": "Not approved",
       "summary": "Answerable token F1 was 0.587 against a 0.80 gate, and abstention was 87.5% against a 90% gate. The candidate remains not approved.",
-      "method": "Isolated Qwen3-1.7B adapter pilot; 768 training steps, 128 questions per baseline/candidate. Development validation for iterative selection.",
+      "method": "Isolated ThunderLink training pilot adapter pilot; 768 training steps, 128 questions per baseline/candidate. Development validation for iterative selection.",
       "limitations": "This pilot is separate from the production fleet. Different rounds use different cohorts; cross-round percentages are not a controlled learning curve. Lower loss is not release readiness.",
       "findings": [
         "Answerable token F1 was 0.587 against a 0.80 gate, and abstention was 87.5% against a 90% gate. The candidate remains not approved."

@@ -4,6 +4,13 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {spawn}=require('node:child_process');
 const root=path.join(__dirname,'..');
+test('training lab uses public pilot branding in the page and evidence export',()=>{
+ for(const file of ['ui/testing/index.html','ui/testing/history.json','scripts/build-testing-history.mjs']){
+  const text=fs.readFileSync(path.join(root,file),'utf8');
+  assert.doesNotMatch(text,/Qwen3-1\.7B/i);
+  assert.match(text,/ThunderLink training pilot/);
+ }
+});
 test('public evidence export rejects operational fields and redacts addresses, identities and credentials',async()=>{
  const {publicText,assertPublicHistory}=await import('../scripts/testing-public.mjs');
  const text='https://private.invalid/path Bearer super-secret-value person@example.invalid 12345678-1234-1234-1234-123456789abc 10.20.30.40 C:\\Users\\someone\\secret.txt service.railway.internal coding::hidden-model <think>private reasoning</think>';
