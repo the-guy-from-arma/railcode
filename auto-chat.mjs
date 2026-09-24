@@ -36,7 +36,7 @@ export function autoChat({db,approved,inventory,lockedModels,runs,capacity,fetch
         const attachmentSize=attachments?JSON.stringify(attachments.excerpts).length+500:0;
         const history=attachContext(boundedHistory(input.messages,Math.max(1000,budget-attachmentSize-referenceSize)),attachments);
         if(history.length<input.messages.length)base[0].content+=' Earlier conversation turns were omitted to fit this model. Ask for missing context if needed.';
-        if(category==='research'&&!references.length)base[0].content+=' This chat has no live search or retrieval tools. Do not claim to have researched current sources; explain that limitation when relevant.';
+        if(category==='research'&&!references.length)base[0].content+=' No relevant sources were retrieved for this request. Do not claim a successful search or verification without supplied live evidence.';
         return applyChatMode(addKnowledge([...base,...history],references),mode,references);
       };
       await prepare(candidates[0]); // Reject an oversized latest message before consuming quota.
