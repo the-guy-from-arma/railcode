@@ -26,7 +26,7 @@ export function autoChat({db,approved,inventory,lockedModels,runs,capacity,fetch
       const candidates=rankModels(approved,{category,installed:new Set(snapshot.models.map(m=>m.name)),locks,permitted:name=>roleCanUse(currentUser,name,access)});
       if(!candidates.length)return send(503,{error:'No permitted model is available for Auto right now. Please try again shortly.'});
       const profile=await db.profile(currentUser);
-      const references=knowledge&&mode!=='plan'?await knowledge.context(input.messages):[];
+      const references=knowledge?await knowledge.context(input.messages,{live:mode==='research'}):[];
       const prepare=async model=>{
         const memories=await memoryContext(db,currentUser,input.messages);
         const base=addMemories(personalize(identityMessages([],{label:model.label,inputMode:input.inputMode==='voice'?'voice':'text',catalog:candidates}),profile),memories);

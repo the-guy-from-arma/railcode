@@ -11,7 +11,7 @@ COPY chat-modes.mjs auto-router.mjs model-inventory.mjs provider-stream.mjs auto
 COPY media-publication.mjs ./
 COPY files.mjs file-store.mjs file-extract.mjs ./
 COPY memory.mjs memory-store.mjs workspace-library.mjs developer-access.mjs ./
-COPY model-research.mjs knowledge-client.mjs knowledge-relevance.mjs ./
+COPY live-research.mjs model-research.mjs knowledge-client.mjs knowledge-relevance.mjs ./
 COPY code-gateway.mjs code-protocol.mjs code-releases.mjs ./
 COPY connection-network.mjs connection-store.mjs connections-api.mjs personal-mcp.mjs connection-validation.mjs ./
 COPY deploy/extract-file.py /app/deploy/extract-file.py

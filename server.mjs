@@ -198,7 +198,7 @@ http.createServer(async(req,res)=>{
    input.messages=addMemories(identityMessages(messages,{label:approved.find(m=>m.name===input.model)?.label,inputMode:input.inputMode==='voice'?'voice':'text',catalog:await modelCatalog(user)}),memories);
   }
   else if(!input.messages[0]?.content?.startsWith(IDENTITY_MARKER))input.messages=identityMessages(input.messages,{label:approved.find(m=>m.name===input.model)?.label,catalog:await modelCatalog(user)});
-  const references=input.conversationMode==='plan'?[]:await knowledge.context(input.messages);
+  const references=await knowledge.context(input.messages,{live:input.conversationMode==='research'});
   input.messages=applyChatMode(addKnowledge(input.messages,references),input.conversationMode,references);delete input.conversationMode;
   if(user)input.messages=personalize(input.messages,await db.profile(user));
   input.messages=normalizeModelMessages(input.messages);
