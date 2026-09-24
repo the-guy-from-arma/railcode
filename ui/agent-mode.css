@@ -34,3 +34,9 @@
 .mode-slider .mode-slider-labels button{background:transparent;border:0;padding:6px 2px;min-height:32px;font:inherit;font-size:11px;color:#aaa;flex:1;border-radius:5px}
 .mode-slider .mode-slider-labels button[aria-pressed=true]{color:#fff;font-weight:600}
 .mode-slider .mode-slider-labels button:hover{background:#383838;color:#fff}
+
+/* Keep attachment and conversation mode on the left; model and send controls on the right. */
+#composer #attach-file{margin-right:0}
+#composer .compose-bottom>.mode-slider{margin-right:auto}
+#composer .compose-bottom>.model-picker{margin-left:auto}
+#composer #review-note{flex:0 0 auto}
