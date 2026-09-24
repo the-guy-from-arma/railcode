@@ -8,3 +8,5 @@
 
 #research-panel{padding:36px 0}#research-panel pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}#research-panel input{margin-top:24px;padding:12px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:10px;width:min(100%,400px)}
 #research-panel>div>details{margin:14px 0;overflow-x:auto}#research-panel table{width:100%;border-collapse:collapse;margin:16px 0}#research-panel th,#research-panel td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}#research-panel summary{cursor:pointer}
+
+#research-panel .filters input{margin:0;padding:0;border:0;background:transparent;width:100%}#research-panel .score-grid{margin-bottom:40px}#research-panel .verdict-callout h3{margin-bottom:10px}#research-panel .section{padding-bottom:12px;border-bottom:0}
