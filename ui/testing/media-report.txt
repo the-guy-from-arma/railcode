@@ -1,5 +1,5 @@
 THUNDERLINK IMAGE & VIDEO TESTING
-2026-09-24T01:48:54.857Z
+2026-09-24T01:53:48.551Z
 
 We are testing image and video generation on isolated Railway CPU workers. This is a feasibility study, not a claim that these candidates are the best models overall.
 Not released for public generation. Download integrity, successful execution, visual quality and usable latency are separate gates.
@@ -95,6 +95,6 @@ https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B-Diffusers
 
 boat-diagnostic — FAIL
 A red paper boat floats slowly from left to right across a calm pond, fixed camera, gentle ripples.
-The 256×256, 17-frame, eight-step diagnostic produced severe horizontal distortion and only a small indistinct red subject. First/middle/last frame inspection failed the requested boat scene. End-to-end generation took 634.245 seconds. This reduced-step probe is not representative of the model's full 50-step quality; standard 480p video remains unqualified.
+The 256×256, 17-frame, eight-step diagnostic produced severe horizontal distortion and only a small indistinct red subject. First/middle/last frame inspection failed the requested boat scene. End-to-end generation took 634.245 seconds. This reduced-step probe is not representative of the model's full 50-step quality; standard 480p video remains unqualified. Playback compatibility is unverified: the in-app browser crashed during the native-player check. Preview frames and the original clip are retained separately. The MP4 decoded successfully on Railway: 17 H.264 frames at 15 fps, lasting 1.13 seconds.
 End-to-end: 634.245 seconds. Load: 514.009 seconds. Peak process RSS: 23.585 GB. Profile: diagnostic. Dimensions: 256 × 256. Steps: 8. Frames: 17.
 Visual inspection by the coding assistant; no independent human panel. Single seed, small sample.

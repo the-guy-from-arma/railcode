@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-09-24T01:48:54.857Z",
+  "updated": "2026-09-24T01:53:48.551Z",
   "summary": "We are testing image and video generation on isolated Railway CPU workers. This is a feasibility study, not a claim that these candidates are the best models overall.",
   "release": "Not released for public generation. Download integrity, successful execution, visual quality and usable latency are separate gates.",
   "method": "A pass requires a valid image or video, reviewed prompt adherence and visual quality, acceptable latency, and reliability. Initial probes use five English image prompts and one fixed seed; these are small engineering samples, not standard industry benchmarks. Image resolutions differ: Heatwave 512 square and Duststorm 1024 square, so timings are not a controlled model ranking. A reduced video diagnostic is not equivalent to full-resolution video. Every request uses a fresh model process, but later requests can benefit from operating-system file caching. The first post-import request is not a controlled cold-boot measurement. No score is assigned before visual review.",
@@ -142,10 +142,11 @@
           "label": "boat-diagnostic",
           "status": "FAIL",
           "prompt": "A red paper boat floats slowly from left to right across a calm pond, fixed camera, gentle ripples.",
-          "finding": "The 256×256, 17-frame, eight-step diagnostic produced severe horizontal distortion and only a small indistinct red subject. First/middle/last frame inspection failed the requested boat scene. End-to-end generation took 634.245 seconds. This reduced-step probe is not representative of the model's full 50-step quality; standard 480p video remains unqualified.",
+          "finding": "The 256×256, 17-frame, eight-step diagnostic produced severe horizontal distortion and only a small indistinct red subject. First/middle/last frame inspection failed the requested boat scene. End-to-end generation took 634.245 seconds. This reduced-step probe is not representative of the model's full 50-step quality; standard 480p video remains unqualified. Playback compatibility is unverified: the in-app browser crashed during the native-player check. Preview frames and the original clip are retained separately. The MP4 decoded successfully on Railway: 17 H.264 frames at 15 fps, lasting 1.13 seconds.",
           "timing": "End-to-end: 634.245 seconds. Load: 514.009 seconds. Peak process RSS: 23.585 GB. Profile: diagnostic. Dimensions: 256 × 256. Steps: 8. Frames: 17.",
           "review": "Visual inspection by the coding assistant; no independent human panel. Single seed, small sample.",
-          "artifact": "riptide-boat-diagnostic.mp4"
+          "artifact": "riptide-boat-diagnostic.mp4",
+          "poster": "riptide-boat-diagnostic-contact.png"
         }
       ]
     }
