@@ -40,3 +40,16 @@
 #composer .compose-bottom>.mode-slider{margin-right:auto}
 #composer .compose-bottom>.model-picker{margin-left:auto}
 #composer #review-note{flex:0 0 auto}
+
+@media(min-width:601px){
+#composer .compose-bottom{display:contents}
+#composer #attach-file{order:0}
+#composer .compose-bottom>.mode-slider{order:1;margin-right:0}
+#composer #prompt{order:2}
+#composer .compose-bottom>.model-picker{order:3;margin-left:0}
+#composer #review-note{order:4}
+#composer #stop{order:5}
+#composer #dictate{order:6}
+#composer #voice-open{order:7}
+#composer #send{order:8}
+}
