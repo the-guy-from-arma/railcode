@@ -77,7 +77,15 @@ def search(query, language='auto'):
         for f in futures:
             try: results.append(f.result())
             except Exception: pass
-    return {'results':results[:5], 'partial':len(results)<len(hits), 'unavailable':[], 'sourceCount':len(results), 'retrievalType':'live'}
+    ranked=False
+    if results and os.environ.get('RANK_URL') and os.environ.get('RANK_KEY'):
+        try:
+            request=urllib.request.Request(os.environ['RANK_URL'].rstrip('/')+'/rank',data=json.dumps({'query':query,'texts':[x['text'] for x in results]}).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+os.environ['RANK_KEY']})
+            with urllib.request.urlopen(request,timeout=8) as response: scores=json.load(response)['scores']
+            if len(scores)==len(results):
+                results=[x for _,x in sorted(zip(scores,results),key=lambda pair:pair[0],reverse=True)];ranked=True
+        except Exception: pass
+    return {'results':results[:5], 'partial':len(results)<len(hits), 'unavailable':[], 'sourceCount':len(results), 'retrievalType':'live', 'semanticRanking':ranked}
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args): pass  # Do not log user search queries or credentials.

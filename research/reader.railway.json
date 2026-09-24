@@ -1,0 +1,12 @@
+{
+  "deploy": {
+    "healthcheckTimeout": 300,
+    "restartPolicyType": "ON_FAILURE",
+    "healthcheckPath": "/health",
+    "restartPolicyMaxRetries": 2
+  },
+  "build": {
+    "dockerfilePath": "research/Dockerfile",
+    "builder": "DOCKERFILE"
+  }
+}
