@@ -1,0 +1,22 @@
+[
+  {
+    "id": "object",
+    "prompt": "Studio product photograph of a single red ceramic teapot on a pale blue table, soft light, no text."
+  },
+  {
+    "id": "spatial",
+    "prompt": "Exactly three objects on a white table: a red cube on the left, a blue sphere in the middle, and a yellow cone on the right."
+  },
+  {
+    "id": "lettering",
+    "prompt": "A clean shop sign displaying exactly the words THUNDER LINK in large readable white letters on dark blue, front view."
+  },
+  {
+    "id": "landscape",
+    "prompt": "A wide alpine lake at sunrise with snowy mountains reflected in calm water, realistic landscape photography."
+  },
+  {
+    "id": "composition",
+    "prompt": "Watercolor illustration of a small wooden sailboat under a stone bridge, two birds above the bridge, green trees on both banks."
+  }
+]

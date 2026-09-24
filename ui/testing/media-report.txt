@@ -1,0 +1,100 @@
+THUNDERLINK IMAGE & VIDEO TESTING
+2026-09-24T01:48:54.857Z
+
+We are testing image and video generation on isolated Railway CPU workers. This is a feasibility study, not a claim that these candidates are the best models overall.
+Not released for public generation. Download integrity, successful execution, visual quality and usable latency are separate gates.
+
+A pass requires a valid image or video, reviewed prompt adherence and visual quality, acceptable latency, and reliability. Initial probes use five English image prompts and one fixed seed; these are small engineering samples, not standard industry benchmarks. Image resolutions differ: Heatwave 512 square and Duststorm 1024 square, so timings are not a controlled model ranking. A reduced video diagnostic is not equivalent to full-resolution video. Every request uses a fresh model process, but later requests can benefit from operating-system file caching. The first post-import request is not a controlled cold-boot measurement. No score is assigned before visual review.
+
+Heatwave 0.5 — PROMISING · NOT RELEASED
+FLUX.2 Klein 4B: a four-step image candidate.
+24 vCPU · 24 GB RAM · 50 GB volume · 15.98 GB selected files · CPU only
+Integrity passed: all selected file sizes and available publisher SHA-256 checksums verified.
+apache-2.0.
+https://huggingface.co/black-forest-labs/FLUX.2-klein-4B
+
+object — PASS
+Studio product photograph of a single red ceramic teapot on a pale blue table, soft light, no text.
+One red ceramic teapot, pale blue surface, soft studio lighting and no lettering. The requested subject and presentation are present.
+End-to-end: 25.729 seconds. Load: 10.284 seconds. Peak process RSS: 17.654 GB. Profile: standard. Dimensions: 512 × 512. Steps: 4. Frames: still image.
+Visual inspection by the coding assistant; no independent human panel. Single seed, small sample.
+
+spatial — PASS
+Exactly three objects on a white table: a red cube on the left, a blue sphere in the middle, and a yellow cone on the right.
+Exactly three shapes with the requested colors and left-to-right order.
+End-to-end: 15.371 seconds. Load: 0.576 seconds. Peak process RSS: 17.649 GB. Profile: standard. Dimensions: 512 × 512. Steps: 4. Frames: still image.
+Visual inspection by the coding assistant; no independent human panel. Single seed, small sample.
+
+lettering — PASS
+A clean shop sign displaying exactly the words THUNDER LINK in large readable white letters on dark blue, front view.
+THUNDER LINK is spelled correctly in readable white lettering on a dark blue sign.
+End-to-end: 16.253 seconds. Load: 0.628 seconds. Peak process RSS: 17.654 GB. Profile: standard. Dimensions: 512 × 512. Steps: 4. Frames: still image.
+Visual inspection by the coding assistant; no independent human panel. Single seed, small sample.
+
+landscape — PASS
+A wide alpine lake at sunrise with snowy mountains reflected in calm water, realistic landscape photography.
+Snowy alpine mountains, warm sunrise sky and calm reflected water satisfy this prompt.
+End-to-end: 14.659 seconds. Load: 0.569 seconds. Peak process RSS: 17.683 GB. Profile: standard. Dimensions: 512 × 512. Steps: 4. Frames: still image.
+Visual inspection by the coding assistant; no independent human panel. Single seed, small sample.
+
+composition — PARTIAL
+Watercolor illustration of a small wooden sailboat under a stone bridge, two birds above the bridge, green trees on both banks.
+Watercolor style, bridge, boat, two birds and trees are present. The sail and bridge overlap implausibly; the boat is not convincingly underneath the bridge.
+End-to-end: 14.792 seconds. Load: 0.559 seconds. Peak process RSS: 17.696 GB. Profile: standard. Dimensions: 512 × 512. Steps: 4. Frames: still image.
+Visual inspection by the coding assistant; no independent human panel. Single seed, small sample.
+
+repeatability — PASS
+Studio product photograph of a single red ceramic teapot on a pale blue table, soft light, no text.
+Repeating the first prompt with seed 42 produced a byte-identical PNG, verified by SHA-256 on Railway. This checks one repeated case, not universal determinism.
+End-to-end: 15.691 seconds. Load: 0.62 seconds. Peak process RSS: 17.658 GB. Profile: standard. Dimensions: 512 × 512. Steps: 4. Frames: still image.
+Visual inspection by the coding assistant; no independent human panel. Single seed, small sample.
+
+Duststorm 0.5 — FAIL
+Sana Sprint 1.6B: a smaller two-step image candidate.
+24 vCPU · 24 GB RAM · 50 GB volume · 9.74 GB selected files · CPU only
+Integrity passed: all selected file sizes and available publisher SHA-256 checksums verified.
+apache-2.0; embedded Gemma text encoder has additional Gemma terms.
+https://huggingface.co/Efficient-Large-Model/Sana_Sprint_1.6B_1024px_diffusers
+
+object — PASS
+Studio product photograph of a single red ceramic teapot on a pale blue table, soft light, no text.
+One red ceramic teapot on a pale blue tabletop, without text. The requested product-photo subject is present.
+End-to-end: 121.127 seconds. Load: 91.558 seconds. Peak process RSS: 10.446 GB. Profile: standard. Dimensions: 1024 × 1024. Steps: 2. Frames: still image.
+Visual inspection by the coding assistant; no independent human panel. Single seed, small sample.
+
+spatial — FAIL
+Exactly three objects on a white table: a red cube on the left, a blue sphere in the middle, and a yellow cone on the right.
+There are extra red cubes, and the yellow object resembles a pyramid instead of the requested cone. The exact object count and shapes are not followed.
+End-to-end: 15.383 seconds. Load: 1.231 seconds. Peak process RSS: 10.445 GB. Profile: standard. Dimensions: 1024 × 1024. Steps: 2. Frames: still image.
+Visual inspection by the coding assistant; no independent human panel. Single seed, small sample.
+
+lettering — FAIL
+A clean shop sign displaying exactly the words THUNDER LINK in large readable white letters on dark blue, front view.
+The sign misspells the requested words and adds isolated and malformed letters. Exact text rendering failed.
+End-to-end: 15.642 seconds. Load: 1.306 seconds. Peak process RSS: 10.462 GB. Profile: standard. Dimensions: 1024 × 1024. Steps: 2. Frames: still image.
+Visual inspection by the coding assistant; no independent human panel. Single seed, small sample.
+
+landscape — PASS
+A wide alpine lake at sunrise with snowy mountains reflected in calm water, realistic landscape photography.
+A snowy alpine lake with reflected mountains and warm light matches the requested landscape.
+End-to-end: 15.178 seconds. Load: 1.403 seconds. Peak process RSS: 10.484 GB. Profile: standard. Dimensions: 1024 × 1024. Steps: 2. Frames: still image.
+Visual inspection by the coding assistant; no independent human panel. Single seed, small sample.
+
+composition — PARTIAL
+Watercolor illustration of a small wooden sailboat under a stone bridge, two birds above the bridge, green trees on both banks.
+Watercolor style, sailboat, stone bridge and green banks are present. Extra bird-like figures and an awkward doubled bridge structure weaken exact composition adherence.
+End-to-end: 13.881 seconds. Load: 1.376 seconds. Peak process RSS: 10.427 GB. Profile: standard. Dimensions: 1024 × 1024. Steps: 2. Frames: still image.
+Visual inspection by the coding assistant; no independent human panel. Single seed, small sample.
+
+Riptide 0.5 — FAIL
+Wan 2.1 T2V 1.3B: a CPU video feasibility candidate.
+24 vCPU · 24 GB RAM · 50 GB volume · 28.93 GB selected files · CPU only
+Integrity passed: all selected file sizes and available publisher SHA-256 checksums verified.
+apache-2.0.
+https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B-Diffusers
+
+boat-diagnostic — FAIL
+A red paper boat floats slowly from left to right across a calm pond, fixed camera, gentle ripples.
+The 256×256, 17-frame, eight-step diagnostic produced severe horizontal distortion and only a small indistinct red subject. First/middle/last frame inspection failed the requested boat scene. End-to-end generation took 634.245 seconds. This reduced-step probe is not representative of the model's full 50-step quality; standard 480p video remains unqualified.
+End-to-end: 634.245 seconds. Load: 514.009 seconds. Peak process RSS: 23.585 GB. Profile: diagnostic. Dimensions: 256 × 256. Steps: 8. Frames: 17.
+Visual inspection by the coding assistant; no independent human panel. Single seed, small sample.

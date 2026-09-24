@@ -38,14 +38,63 @@ repository. No source from the coding-agent reference projects listed in
 THUNDERLINK-CODE-ARCHITECTURE.md is copied or bundled. AGPL reference applications
 and components are excluded from the new foundation package.
 
+## ThunderLink Code JSON language server
 
-## Shared knowledge service
+vscode-json-languageserver 1.3.4 — Microsoft Corporation — MIT. Upstream: https://github.com/microsoft/vscode/tree/main/extensions/json-language-features/server. Its npm package omits the standalone license file; the upstream MIT license is included in `desktop/code/JSON-LANGUAGE-SERVER-LICENSE.txt` and shipped in the application. ThunderLink supplies its own restricted stdio adapter, with no filesystem/HTTP schema providers.
 
-See knowledge/THIRD-PARTY-NOTICES.md for python-libzim, defusedxml and source-content attribution requirements.
+Its dependencies include vscode-json-languageservice, vscode-languageserver, vscode-languageserver-protocol/types/textdocument, vscode-jsonrpc, vscode-uri, jsonc-parser, request-light, and their transitive dependencies. Their package license notices remain in node_modules. No new reference-application source was copied for Phases 3–4.
 
+### Proxy dependency license text
+
+agent-base 4.3.0, http-proxy-agent 2.1.0 and https-proxy-agent 2.2.4 include the following license in their upstream README files. It is reproduced here so packaging that excludes dependency READMEs still retains it.
+
+
+
+### es6-promisify 5.0.0
+
+The npm package omits a standalone license. Upstream license from https://github.com/digitaldesignlabs/es6-promisify/blob/master/LICENSE:
+
+Copyright (c) 2014 Mike Hall
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## Shared knowledge service dependencies
+
+The separate knowledge service installs python-libzim 3.7.0 (GPL-3.0-or-later;
+https://github.com/openzim/python-libzim, including bundled libzim) and defusedxml
+0.7.1 (PSF license; https://github.com/tiran/defusedxml). Upstream package license
+files remain in the installed Python distributions. These are not bundled into
+the Windows desktop executable. Review their complete corresponding-source and
+license obligations before redistributing the service image.
+
+Wikipedia and fan-wiki content retain their own licenses and attribution.
+Collection metadata records the source, snapshot date and declared content license;
+model prompts retain source references. No upstream scraper code has been copied.
 
 ## Storm V2 hosted model attribution
 
-The hosted Railway workers use quantized third-party model weights; ThunderLink branding does not imply original training of these upstream models. Weights are not bundled in the Windows executable. Exact repositories, pinned revisions, filenames, SHA256 hashes and vision projectors are recorded in model-releases/storm-v2-candidates.json.
+Hosted Railway workers use third-party Qwen (Qwen3.8-27B, Qwen3.5-9B, Qwen3-Coder-30B-A3B-Instruct), Mistral AI (Devstral-Small-2-24B-Instruct-2512, Ministral-3-14B-Instruct-2512) and Google (Gemma 4 E2B and 12B) model weights. GGUF providers include bartowski, mradermacher, Mistral AI and Google. Exact repositories, revisions, hashes and projectors are recorded in model-releases/storm-v2-candidates.json. ThunderLink branding does not imply original training of those upstream models. Weights are not bundled in the Windows executable. Preserve each upstream publisher's accompanying license and attribution in any redistribution; this notice does not replace those terms.
 
-Upstream authors: Qwen (Qwen3.8-27B, Qwen3.5-9B, Qwen3-Coder-30B-A3B-Instruct), Mistral AI (Devstral-Small-2-24B-Instruct-2512 and Ministral-3-14B-Instruct-2512), and Google (Gemma 4 E2B and 12B). GGUF conversions are provided by bartowski, mradermacher, Mistral AI and Google as identified in that manifest. Consult each pinned publisher model card and accompanying license for the applicable model terms; preserve those terms and attribution in any redistribution. This notice does not replace upstream licenses.
+## Isolated Qwen3.8-27B candidate
+
+The separate Railway candidate uses Qwen3.8-27B by the Qwen Team / Alibaba Cloud (https://huggingface.co/Qwen/Qwen3.8-27B), quantized by Unsloth AI (https://huggingface.co/unsloth/Qwen3.8-27B-GGUF). Both model cards declare Apache-2.0. Exact artifact revisions and SHA256 values are recorded in model-releases/frontier-2026-09-23.json. Model weights remain on the Railway volume and are not bundled in the Windows application. Preserve upstream licenses, notices, and applicable modification notices with any redistribution. The Apache-2.0 license is available at https://www.apache.org/licenses/LICENSE-2.0.
+
+## Railway media laboratory
+
+Private Railway generation workers use FLUX.2 Klein 4B (Black Forest Labs), Sana Sprint 1.6B (NVIDIA / MIT Han Lab), and Wan 2.1 T2V 1.3B (Alibaba), with Apache-2.0 model declarations. Sana also embeds Gemma-2-2B-IT subject to the Gemma terms and prohibited-use policy. See media/README.md for sources, runtime component licenses and restrictions, and media/models.json for pinned artifacts. Source license files remain on Railway alongside weights; no model weights or media runtime are bundled into the desktop executable. Preserve upstream notices and applicable terms.

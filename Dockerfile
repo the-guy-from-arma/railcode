@@ -8,6 +8,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
 COPY chat-modes.mjs auto-router.mjs model-inventory.mjs provider-stream.mjs auto-chat.mjs profile.mjs identity.mjs agent-context.mjs agent-plan.mjs agent-research.mjs agent-compare.mjs agent-runtime.mjs agent-store.mjs agent-service.mjs mcp-client.mjs guest.mjs chat-runs.mjs server.mjs models.mjs accounts.mjs inference.mjs admin-store.mjs admin-api.mjs operations-store.mjs railway-monitor.mjs usage-meter.mjs voice-gateway.mjs model-budget.mjs ./
+COPY media-publication.mjs ./
 COPY files.mjs file-store.mjs file-extract.mjs ./
 COPY memory.mjs memory-store.mjs workspace-library.mjs developer-access.mjs ./
 COPY model-research.mjs knowledge-client.mjs knowledge-relevance.mjs ./
