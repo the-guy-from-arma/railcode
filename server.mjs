@@ -20,7 +20,7 @@ import {agentService} from './agent-service.mjs';
 import {codeGateway} from './code-gateway.mjs';
 import {identityMessages,IDENTITY_MARKER} from './identity.mjs';
 import {guestGateway} from './guest.mjs';
-import {chatRuns} from './chat-runs.mjs';
+import {chatRuns,modelQueue} from './chat-runs.mjs';
 import {modelBudget} from './model-budget.mjs';
 import {voiceGateway} from './voice-gateway.mjs';
 import {railwayMonitor} from './railway-monitor.mjs';
@@ -45,6 +45,8 @@ const backendKeys=JSON.parse(process.env.MODEL_BACKEND_KEYS||'{}');
 const approved=JSON.parse(process.env.PUBLIC_MODELS||'[]');
 const monitor=railwayMonitor();
 let authActive=0;
+const queue=modelQueue();
+const queueKey=model=>model.includes('::')?model.split('::')[0]:'local';
 const runs=chatRuns(),cancel=filter=>runs.cancel(filter);
 async function modelSettings(){return db?await db.modelPresentation():new Map();}
 async function lockedModels(){return new Set([...forcedLocks,...(db?await db.lockedModels():[]),...(db?await db.trainingModels():[]),...comingSoonModels(approved,await modelSettings())]);}
@@ -54,7 +56,7 @@ async function modelCatalog(user){const settings=await modelSettings();const loc
 const inventory=modelInventory({providers:{local:signal=>models.installed(signal),...Object.fromEntries(Object.keys(backends).map(id=>[id,signal=>remote(id,'/api/models',undefined,signal)]))}});
 const knowledge=knowledgeClient();
 const research=modelResearch(process.env.RESEARCH_DIR||'/data/research');
-const auto=autoChat({knowledge,db,approved,inventory,lockedModels,runs,capacity,fetchResponse:async(model,messages,signal)=>{
+const auto=autoChat({acquire:(model,signal,progress)=>queue.acquire(queueKey(model),signal,progress),knowledge,db,approved,inventory,lockedModels,runs,capacity,fetchResponse:async(model,messages,signal)=>{
  messages=normalizeModelMessages(messages);
  const [backend,id]=model.name.includes('::')?model.name.split('::'):['local',model.name];
  if(backend!=='local'&&!Object.hasOwn(backends,backend))throw Error('Unknown provider');
@@ -207,18 +209,26 @@ http.createServer(async(req,res)=>{
   if(!admin&&(await lockedModels()).has(input.model))return send(403,{error:'This model is temporarily locked. Please choose another model.'});
   if(user&&input.conversationId&&(typeof input.conversationId!=='string'||! /^[0-9a-f-]{36}$/.test(input.conversationId)||!await db.get(user,input.conversationId)))return send(404,{error:'Conversation not found'});
   const scope=user?(input.conversationId?user.id+':'+input.conversationId:user.id):undefined;
-  if(user&&runs.has(scope))return send(409,{code:'CHAT_ACTIVE',error:'A response is already running in this conversation. You can open another chat or stop this reply.'});
+  if(user&&runs.hasUser(user.id))return send(409,{code:'CHAT_ACTIVE',error:'You already have an active or queued request. Wait for it to finish or stop it before sending another.'});
   if(runs.size>=capacity)return send(429,{code:'MODEL_BUSY',error:'This model server is busy. Please try again shortly or choose another model.'});
   const runState=runs.start(user?.id,input.model,scope),{controller}=runState;res.once('close',()=>runState.stop());
-  let requestId,lastProgress=0,progress=Promise.resolve();const started=Date.now(),meter=usageMeter(response=>{if(requestId&&Date.now()-lastProgress>2000){lastProgress=Date.now();progress=progress.then(()=>db.progressRequest(requestId,response)).catch(()=>{});}});
+  let releaseSlot,queueHeartbeat,requestId,lastProgress=0,progress=Promise.resolve();const started=Date.now(),meter=usageMeter(response=>{if(requestId&&Date.now()-lastProgress>2000){lastProgress=Date.now();progress=progress.then(()=>db.progressRequest(requestId,response)).catch(()=>{});}});
   try{
-  if(user){const currentUser=await db.user(session);if(!currentUser)return send(401,{error:'Please sign in again.'});if((await lockedModels()).has(input.model)||!roleCanUse(currentUser,input.model,await db.modelAccess()))return send(403,{error:'Model access changed. Choose another model.'});if(!await db.consumeChat(user,await db.roleLimit(currentUser)))return send(429,{error:'Your fair-use request allowance is used up. Check your usage panel for the reset time.'});requestId=await db.beginRequest(user,input);}
+  const queueSignal=AbortSignal.any([controller.signal,AbortSignal.timeout(1500000)]);
+  const emitQueue=event=>{if(input.stream===true&&!res.destroyed){if(!res.headersSent){res.writeHead(200,{'Content-Type':'application/x-ndjson','Cache-Control':'no-cache, no-transform','X-Accel-Buffering':'no'});res.flushHeaders();}res.write(JSON.stringify(event)+'\n');}};
+  let queuedEvent;
+  queueHeartbeat=setInterval(()=>{if(queuedEvent)emitQueue(queuedEvent);},10000);
+  releaseSlot=await queue.acquire(queueKey(input.model),queueSignal,event=>{queuedEvent=event;emitQueue(event);});
+  clearInterval(queueHeartbeat);queuedEvent=null;
+  if(res.headersSent)emitQueue({status:'loading',position:0});
+  const originalSend=send;const queueSend=(status,value)=>{if(res.headersSent){res.end(JSON.stringify(value)+'\n');return;}return originalSend(status,value);};
+  if(user){const currentUser=await db.user(session);if(!currentUser)return queueSend(401,{error:'Please sign in again.'});if((await lockedModels()).has(input.model)||!roleCanUse(currentUser,input.model,await db.modelAccess()))return queueSend(403,{error:'Model access changed. Choose another model.'});if(!await db.consumeChat(user,await db.roleLimit(currentUser)))return queueSend(429,{error:'Your fair-use request allowance is used up. Check your usage panel for the reset time.'});requestId=await db.beginRequest(user,input);}
   controller.signal.throwIfAborted();
   if(typeof input.model==='string'&&input.model.includes('::')){const [backend,model]=input.model.split('::');if(!Object.hasOwn(backends,backend))return send(400,{error:'Unknown model server'});const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(600000)]);if(input.stream===true)return await streamResponse(res,()=>fetch(backends[backend]+'/api/chat',{method:'POST',headers:{Authorization:'Bearer '+(backendKeys[backend]||key),'Content-Type':'application/json'},body:JSON.stringify({...input,model}),signal}),signal,meter);const result=await remote(backend,'/api/chat',{...input,model},signal);meter.event(result);return send(200,result);}
   if(!validModel(input.model))return send(400,{error:'Invalid model name'});
   const installed=await models.installed();if(!installed.models.some(m=>m.name===input.model||m.name===input.model+':latest'))return send(400,{error:'This model is not ready yet. Please choose another model.'});
   
    const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(600000)]),run=()=>fetch(upstream+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:input.model,messages:input.messages,tools:input.tools||[],stream:input.stream===true,think:false,keep_alive:'30m',options:{...budget,num_thread:threads}}),signal});if(input.stream===true)return await streamResponse(res,run,signal,meter);const r=await run();const result=await r.json();meter.event(r.ok?result:{error:true});res.writeHead(r.status,{'Content-Type':'application/json'});res.end(JSON.stringify(result));
-  }catch(e){meter.event({error:true});throw e;}finally{const result=meter.result(controller.signal.aborted);runState.release();if(requestId){await progress;try{await db.finishRequest(requestId,{...result,durationMs:Date.now()-started});}catch(e){console.error('Usage recording failed:',e.code||e.name);}}}
+  }catch(e){meter.event({error:true});if(res.headersSent&&!res.destroyed){res.end(JSON.stringify({error:controller.signal.aborted?'Request stopped.':e.status?e.message:'The response could not complete. Please retry.'})+'\n');}else throw e;}finally{clearInterval(queueHeartbeat);releaseSlot?.();const result=meter.result(controller.signal.aborted);runState.release();if(requestId){await progress;try{await db.finishRequest(requestId,{...result,durationMs:Date.now()-started});}catch(e){console.error('Usage recording failed:',e.code||e.name);}}}
  }catch(e){console.error('Request failed:',e.code||e.name);if(!res.headersSent)send(e.code==='23505'?409:e.status||502,{error:e.code==='23505'?'That email is already in use.':e.status?e.message:'Service temporarily unavailable. Please try again.'});else res.end();}
 }).listen(Number(process.env.PORT||8080),'::');

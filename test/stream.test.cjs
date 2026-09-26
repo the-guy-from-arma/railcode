@@ -12,5 +12,9 @@ test('gateway streams early events through private workers and bounds CPU thread
  launch(18984);launch(18985,{worker:'http://127.0.0.1:18984'});
  try{for(const port of [18984,18985]){let ready=false;for(let i=0;i<60;i++){try{ready=(await fetch('http://127.0.0.1:'+port+'/health')).ok;if(ready)break;}catch{}await new Promise(r=>setTimeout(r,50));}assert.ok(ready);}
   const r=await fetch('http://127.0.0.1:18985/api/chat',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'worker::qwen3.5:4b',messages:[{role:'user',content:'hello'}],stream:true})});let gotPartial=false;const result=await consume(r,event=>{if(event.message?.content==='Hello'){gotPartial=true;assert.equal(event.done,false);}});assert.ok(gotPartial);assert.equal(result.message.content,'Hello world');assert.ok(options.num_thread>=1&&options.num_thread<=8);
+  const request=()=>fetch('http://127.0.0.1:18985/api/chat',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'worker::qwen3.5:4b',messages:[{role:'user',content:'queued test'}],stream:true})});
+  const first=await request(),second=await request();let position;
+  const results=await Promise.all([consume(first),consume(second,event=>{if(event.status==='queued')position=event.position;})]);
+  assert.equal(position,1);assert.ok(results.every(r=>r.message.content==='Hello world'));
  }finally{children.forEach(c=>c.kill());await new Promise(r=>mock.close(r));}
 });

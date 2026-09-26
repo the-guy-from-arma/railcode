@@ -38,7 +38,7 @@ export async function executeAuto({candidates,authorize,prepare,fetchResponse,si
       signal.throwIfAborted();
       if(!await authorize(model))throw Error('Model permission changed');
       await onEvent({routing:{label:model.label,attempt,fallback:attempt>1}});
-      timer=setTimeout(()=>abort.abort(),firstResponseMs);
+      timer=setTimeout(()=>abort.abort(),model.name.startsWith('downburst::')?360000:firstResponseMs);
       const response=await fetchResponse(model,messages,combined);
       for await(const event of providerEvents(response,combined)) {
         combined.throwIfAborted();
