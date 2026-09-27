@@ -1,0 +1,11 @@
+let loaded=false;
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+export async function loadFleetPreview(container){
+ if(loaded||!container)return;loaded=true;
+ try{const response=await fetch('/testing/fleet-results.json',{cache:'no-cache'});if(!response.ok)throw Error('Unavailable');const data=await response.json();if(data.schemaVersion!==1)throw Error('Unsupported report');container.replaceChildren();
+ const section=el('section',undefined,'section');section.append(el('p','SEPTEMBER 26–27, 2026 / NEW LIVE EVIDENCE','eyebrow'),el('h2','The fleet, tested again.'),el('p',`${data.models.length} catalog entries · ${data.models.reduce((n,m)=>n+m.attempted,0)} live prompt attempts. Failed and blocked attempts remain in the record.`));
+ section.append(el('p',data.summary,'note'));const link=el('a','Open every prompt, reference answer and interactive resource chart →','back');link.href='/testing/fleet.html';section.append(link,el('p','New rubric: 70 correctness, 20 completion, 10 speed. At least 20 closed-answer attempts are required for a score. Additional truthfulness, completion and reviewed conversation/research gates apply. Earlier scores use different protocols.','note'));
+ const grid=el('div',undefined,'score-grid');for(const m of data.models){const card=el('article',undefined,'model-card '+(m.verdict==='PASS'?'pass':m.verdict==='FAIL'?'fail':'neutral')),head=el('header');head.append(el('h3',m.label),el('span',m.verdict,'badge '+(m.verdict==='PASS'?'pass':m.verdict==='FAIL'?'fail':'mixed')));const score=el('div',m.score===null?'—':String(m.score),'score-value');score.append(el('small',m.score===null?'not scored':'/ 100'));card.append(head,score,el('p',`${m.correct}/${m.closed} strict checks correct · ${m.complete}/${m.attempted} attempts completed.`),el('p',Number.isFinite(m.medianSeconds)?`${m.medianSeconds.toFixed(2)}s median attempt duration`:'No timing available','note'));if(m.blockReason)card.append(el('p',m.blockReason,'note'));grid.append(card);}section.append(grid);container.append(section);
+ }catch{loaded=false;container.replaceChildren(el('p','The latest audit could not be loaded. Select another tab and return to retry.'));
+ }
+}

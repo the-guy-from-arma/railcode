@@ -2,7 +2,7 @@ const{test}=require('node:test'),assert=require('node:assert/strict'),fs=require
 const root=path.join(__dirname,'..');
 test('research publication has matching tabs, safe text rendering and public allowlisted routes',()=>{
  const html=fs.readFileSync(path.join(root,'ui/testing/index.html'),'utf8'),app=fs.readFileSync(path.join(root,'ui/testing/app.js'),'utf8'),renderer=fs.readFileSync(path.join(root,'ui/testing/research.js'),'utf8'),server=fs.readFileSync(path.join(root,'server.mjs'),'utf8');
- assert.match(html,/id="research-tab"[^>]*aria-controls="research-panel"/);assert.match(html,/id="research-panel"[^>]*aria-labelledby="research-tab"/);assert.match(app,/loadResearchReport/);assert.match(app,/\['journal','downburst','media','research'\]/);assert.doesNotMatch(renderer,/innerHTML|insertAdjacentHTML/);
+ assert.match(html,/id="research-tab"[^>]*aria-controls="research-panel"/);assert.match(html,/id="research-panel"[^>]*aria-labelledby="research-tab"/);assert.match(app,/loadResearchReport/);assert.match(app,/\['journal','downburst','media','research','fleet'\]/);assert.doesNotMatch(renderer,/innerHTML|insertAdjacentHTML/);
  for(const file of ['research.js','research.json','research-report.txt'])assert.ok(server.includes("'/testing/"+file+"'"));
 });
 test('research evidence preserves every model and reviewed answer without operational details',async()=>{
